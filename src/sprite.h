@@ -39,6 +39,7 @@ typedef struct {
 	Variable* variables;
 	List* lists;
 	
+	int __parse_variable_assign_index;
 } Sprite;
 
 

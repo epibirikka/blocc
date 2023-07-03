@@ -8,7 +8,7 @@
 
 int main(int arglength, char** argv)
 {
-	BloccReader reader = blocc_read_file("Angry Birds.sb3");
+	BloccReader reader = blocc_read_file("test3.sb3");
 	Project* project = blocc_project_parse(&reader);
 
 	blocc_finish_read(&reader);

@@ -6,7 +6,8 @@ enum VariableState
 {
 	VARIABLE_STRING_STATE,
 	VARIABLE_NUMBER_STATE,
-	VARIABLE_BOOLEAN_STATE
+	VARIABLE_BOOLEAN_STATE,
+	VARIABLE_EMPTY_STATE
 };
 
 typedef struct
@@ -17,10 +18,13 @@ typedef struct
 	union
 	{
 		char* string_data;
-		double number_data;
+		long double number_data;
 		int boolean_data;
 	} data;
 } Variable;
+
+Variable blocc_variable_new();
+void blocc_variable_set(Variable* variable, enum VariableState state, void* data);
 
 char* blocc_variable_get_string(Variable* variable);
 double blocc_variable_get_number(Variable* variable);

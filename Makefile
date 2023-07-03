@@ -4,7 +4,7 @@ LIB_JSON_C=`pkg-config --libs json-c`
 INCLUDE_ZIP=`pkg-config --cflags libzip`
 LIB_ZIP=`pkg-config --libs libzip`
 
-SOURCE_COMPILE_ARGS=-Isrc/ -std=c99
+SOURCE_COMPILE_ARGS=-Isrc/
 all:
 	make compile
 	make run
