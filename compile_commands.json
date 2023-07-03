@@ -3,7 +3,8 @@
     "arguments": [
       "/usr/bin/clang",
       "-c",
-      "-I/src",
+      "-Isrc/",
+      "-std=c99",
       "-o",
       "build/main.o",
       "src/main.c"
@@ -16,7 +17,22 @@
     "arguments": [
       "/usr/bin/clang",
       "-c",
-      "-I/src",
+      "-Isrc/",
+      "-std=c99",
+      "-o",
+      "build/project.o",
+      "src/project.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/project.c",
+    "output": "/home/erika/projects/blocc/build/project.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Isrc/",
+      "-std=c99",
       "-o",
       "build/reader.o",
       "src/reader.c"
@@ -24,5 +40,19 @@
     "directory": "/home/erika/projects/blocc",
     "file": "/home/erika/projects/blocc/src/reader.c",
     "output": "/home/erika/projects/blocc/build/reader.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Isrc/",
+      "-std=c99",
+      "-o",
+      "build/sprite.o",
+      "src/sprite.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/sprite.c",
+    "output": "/home/erika/projects/blocc/build/sprite.o"
   }
 ]

@@ -1,13 +1,45 @@
 #pragma once
 
 #define MAX_VARIABLE_LIMIT 10000
+#define MAX_COSTUME_LIMIT 10000
 
+#include <json-c/json_object.h>
 #include "variable.h"
+#include "bool.h"
+
+enum SpriteRotationStyle {
+	ROTATE_ALL_AROUND,
+	ROTATE_LEFT_RIGHT,
+	ROTATE_NONE,
+};
 
 typedef struct {
-	float x;
-	float y;
+	bool failed;
 
-	int variableSize;
-	Variable variables[MAX_VARIABLE_LIMIT];
+	char* name;
+	bool stage;
+	
+	bool visible;
+	bool draggable;
+
+	int layer;
+	int costume_index;
+
+	double volume;
+	double direction;
+	double x;
+	double y;
+	double size;
+
+	enum SpriteRotationStyle rotation_style;
+
+	int variable_size;
+	int list_size;
+
+	Variable* variables;
+	List* lists;
+	
 } Sprite;
+
+
+Sprite* sprite_json_parse(struct json_object* sprite_node_point);

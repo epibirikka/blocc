@@ -45,7 +45,7 @@ BloccReader blocc_read_file(const char* filename)
 	}
 
 	char* json_contents = read_file_contents(reader.main_zip, "project.json");
-	printf("%s\n", json_contents);
+	reader.json_contents = json_contents;
 	
 	return reader;
 }

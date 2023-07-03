@@ -1,11 +1,14 @@
 #pragma once
 
 #include "sprite.h"
-
-#define MAX_SPRITE_LIMIT 10000
+#include "reader.h"
+#include "bool.h"
 
 typedef struct
 {
-	int spriteSize;
-	Sprite sprites[MAX_SPRITE_LIMIT];
+	int sprite_size;
+	bool failed;
+	Sprite* sprites;
 } Project;
+
+Project* blocc_project_parse(BloccReader* reader);
