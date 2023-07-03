@@ -1,0 +1,28 @@
+[
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-I/src",
+      "-o",
+      "build/main.o",
+      "src/main.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/main.c",
+    "output": "/home/erika/projects/blocc/build/main.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-I/src",
+      "-o",
+      "build/reader.o",
+      "src/reader.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/reader.c",
+    "output": "/home/erika/projects/blocc/build/reader.o"
+  }
+]
