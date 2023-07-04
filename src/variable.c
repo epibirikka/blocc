@@ -1,32 +1,62 @@
 #include "variable.h"
-#include <stdint.h>
+#include <json-c/json_object.h>
+#include <json-c/json_types.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-Variable blocc_variable_new()
+Variable* blocc_variable_new(char* name)
 {
-	Variable var = {};
-	var.state = VARIABLE_EMPTY_STATE;
-	var.name = "unknown";
+	Variable* var = malloc(sizeof(Variable));
+	var->state = VARIABLE_EMPTY_STATE;
+	var->name = name;
 
 	return var;
 }
 
-// lolz
-void blocc_variable_set(Variable* variable, enum VariableState state, void* data)
+void blocc_variable_set_json(Variable* variable, json_object* node_data)
 {
-	variable->state = state;
-	
-	// you gotta be careful!
-	switch (state)
+	if (variable == NULL)
 	{
-		case VARIABLE_STRING_STATE:
-			// ohohohoho
-			variable->data.string_data = (char*)data;
-		case VARIABLE_NUMBER_STATE:
-			variable->data.number_data = *(long double*)data;
-		case VARIABLE_BOOLEAN_STATE:
-			variable->data.boolean_data = (bool)((intptr_t)data == 0);
-		default:
+		printf("[safeguard] attempted to parse write NULL variable\n");
+		return;
+	}
+
+	switch (json_object_get_type(node_data))
+	{
+		case json_type_string:
+		{
+			char* str = (char*)json_object_get_string(node_data);
+
+			if (!strcmp(str, "false") || !strcmp(str, "true"))
+			{
+				variable->state = VARIABLE_BOOLEAN_STATE;
+				variable->data.boolean_data = !strcmp(str, "true");
+			}
+			else
+			{
+				variable->state = VARIABLE_STRING_STATE;
+				variable->data.string_data = str;
+			}
+
 			break;
+		}
+		case json_type_int:
+		{
+			variable->state = VARIABLE_NUMBER_STATE;
+			variable->data.number_data = (double)json_object_get_int(node_data);
+			break;
+		}
+		case json_type_double:
+		{
+			variable->state = VARIABLE_NUMBER_STATE;
+			variable->data.number_data = json_object_get_double(node_data);
+			break;
+		}
+		default:
+		{
+			break;
+		}
 	}
 }
 
@@ -37,10 +67,38 @@ char* blocc_variable_get_string(Variable* variable)
 
 double blocc_variable_get_number(Variable* variable)
 {
-	return variable->state == VARIABLE_NUMBER_STATE ? variable->data.number_data : 0;
+	return variable->state == VARIABLE_NUMBER_STATE ? variable->data.number_data : 0.0;
 }
 
 bool blocc_variable_get_boolean(Variable* variable)
 {
 	return variable->state == VARIABLE_BOOLEAN_STATE && variable->data.boolean_data;
 }
+
+List* blocc_list_new(char* name)
+{
+	List* list = malloc(sizeof(List));
+	list->name = name;
+	list->length = 0;
+
+	return list;
+}
+
+Variable* blocc_list_append(List* list)
+{
+	Variable* item_var = blocc_variable_new("");
+
+	if (list->length >= MAX_LIST_LENGTH)
+	{
+		return NULL;
+	}
+
+	item_var->state = VARIABLE_NUMBER_STATE;
+	item_var->data.number_data = 0;
+
+	list->values[list->length] = item_var;
+	list->length++;
+
+	return item_var;
+}
+

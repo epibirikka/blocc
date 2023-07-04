@@ -1,10 +1,12 @@
 
 #include "sprite.h"
+#include "misc.h"
 #include "variable.h"
 #include <json-c/json_object.h>
 
 #include <json-c/json_types.h>
 #include <json-c/linkhash.h>
+#include <stdint.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,16 +18,23 @@ enum VariableState blocc_json_variable_data_state(json_object* variable_value)
 	switch (type)
 	{
 		case json_type_string:
-			int i = 0;
+		{
 			char* str = (char*) json_object_get_string(variable_value);
-			return ((strcmp(str, "true") == 0) || (strcmp(str, "false") == 0)) ? : VARIABLE_STRING_STATE;
+			return ((strcmp(str, "true") == 0) || (strcmp(str, "false") == 0)) ? VARIABLE_BOOLEAN_STATE : VARIABLE_STRING_STATE;
+		}
 		case json_type_boolean:
+		{
 			// maybe? i'm not sure if it's stored as "boolean"
 			return VARIABLE_BOOLEAN_STATE;
+		}
 		case json_type_double:
+		{
 			return VARIABLE_NUMBER_STATE;
+		}
 		default:
+		{
 			return VARIABLE_EMPTY_STATE;
+		}
 	}
 }
 
@@ -38,17 +47,36 @@ void loop_over_variable_types(Sprite* sprite, char* id_name, json_object* variab
 	}
 
 	char* actual_name = (char*)json_object_get_string(json_object_array_get_idx(variable_data, 0));
-	json_object* data = json_object_array_get_idx(variable_data, 0);
+	json_object* data = json_object_array_get_idx(variable_data, 1);
 
 	if (json_object_get_type(data) == json_type_array)
 	{
 		// list
+		List* list = blocc_list_new(actual_name);
+
+		printf("%s\n", json_object_to_json_string(data));
+
+		for (int i=0; i<min(json_object_array_length(data), MAX_LIST_LENGTH); ++i)
+		{
+			blocc_variable_set_json(blocc_list_append(list), json_object_array_get_idx(data, i));
+		}
+
+		printf("%d\n", list->length);
+
+		for (int i=0; i<list->length; ++i)
+		{
+			printf("%d %f\n", list->values[i]->state, blocc_variable_get_number(list->values[i]));
+		}
+
+		sprite->lists[sprite->__parse_variable_assign_index] = *list;
 	}
 	else
 	{
 		// variable;
-		Variable var = blocc_variable_new();
-		blocc_variable_set(&var, VARIABLE_NUMBER_STATE, (void *)123);
+		Variable* var = blocc_variable_new(actual_name);
+		blocc_variable_set_json(var, data);
+
+		sprite->variables[sprite->__parse_variable_assign_index] = *var;
 	}
 
 	sprite->__parse_variable_assign_index++;
@@ -96,8 +124,6 @@ Sprite* sprite_json_parse(json_object* sprite_node_point)
 	json_object* lists_node = json_object_object_get(sprite_node_point, "lists");
 
 	// s->variables = malloc(sizeof(s->variable_size) * s->variable_size);
-
-	printf("%s\n", json_object_to_json_string_ext(variables_node, JSON_C_TO_STRING_PRETTY));
 
 	// at least not all if someone tried to do some json trickery :P
 	json_object_object_foreach(variables_node, _k, _v) s->variable_size++;

@@ -1,14 +1,16 @@
 #pragma once
 
 #include "bool.h"
+#include "json-c/json_object.h"
 
 enum VariableState
 {
-	VARIABLE_STRING_STATE,
-	VARIABLE_NUMBER_STATE,
+	VARIABLE_EMPTY_STATE,
 	VARIABLE_BOOLEAN_STATE,
-	VARIABLE_EMPTY_STATE
+	VARIABLE_NUMBER_STATE,
+	VARIABLE_STRING_STATE,
 };
+
 
 typedef struct
 {
@@ -23,8 +25,8 @@ typedef struct
 	} data;
 } Variable;
 
-Variable blocc_variable_new();
-void blocc_variable_set(Variable* variable, enum VariableState state, void* data);
+Variable* blocc_variable_new(char* name);
+void blocc_variable_set_json(Variable* variable, json_object* node_data);
 
 char* blocc_variable_get_string(Variable* variable);
 double blocc_variable_get_number(Variable* variable);
@@ -34,6 +36,10 @@ bool blocc_variable_get_boolean(Variable* variable);
 
 typedef struct
 {
+	int length;
 	char *name;
-	Variable values[MAX_LIST_LENGTH];
+	Variable* values[MAX_LIST_LENGTH];
 } List;
+
+List* blocc_list_new(char* name);
+Variable* blocc_list_append(List* list);
