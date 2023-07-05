@@ -11,8 +11,10 @@ struct zip_stat get_file_stat(zip_t* zipper, char* name)
 	return st;
 }
 
-char* read_file_contents(zip_t* zipper, char* name)
+char* blocc_read_file_contents(zip_t* zipper, char* name)
 {
+	printf("[zipper] reading %s\n", name);
+
 	struct zip_stat st = get_file_stat(zipper, name);
 
 	if (st.size <= 0)
@@ -44,7 +46,7 @@ BloccReader blocc_read_file(const char* filename)
 		return reader;
 	}
 
-	char* json_contents = read_file_contents(reader.main_zip, "project.json");
+	char* json_contents = blocc_read_file_contents(reader.main_zip, "project.json");
 	reader.json_contents = json_contents;
 	
 	return reader;

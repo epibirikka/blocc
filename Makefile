@@ -4,7 +4,13 @@ LIB_JSON_C=`pkg-config --libs json-c`
 INCLUDE_ZIP=`pkg-config --cflags libzip`
 LIB_ZIP=`pkg-config --libs libzip`
 
-SOURCE_COMPILE_ARGS=-Isrc/
+LINK_ARGS=$(LIB_JSON_C) $(INCLUDE_JSON_C) $(LIB_ZIP) $(INCLUDE_ZIP)
+
+SOURCE_COMPILE_ARGS=-Isrc/ -D PORT_UNIX=1
+
+# linux stuff
+LINK_ARGS += -lX11 -lGL -lGLU -lm
+
 all:
 	make compile
 	make run
@@ -14,8 +20,9 @@ compile:
 	clang -c src/project.c -o "build/project.o" $(SOURCE_COMPILE_ARGS)
 	clang -c src/reader.c -o "build/reader.o" $(SOURCE_COMPILE_ARGS)
 	clang -c src/sprite.c -o "build/sprite.o" $(SOURCE_COMPILE_ARGS)
+	clang -c src/xrender.c -o "build/xrender.o" $(SOURCE_COMPILE_ARGS)
 	clang -c src/variable.c -o "build/variable.o" $(SOURCE_COMPILE_ARGS)
 
-	clang build/*.o -o build/main $(LIB_JSON_C) $(INCLUDE_JSON_C) $(LIB_ZIP) $(INCLUDE_ZIP)
+	clang build/*.o -o build/main $(LINK_ARGS)
 run:
-	./build/main
+	./build/main test.sb3

@@ -1,3 +1,8 @@
+#define STB_IMAGE_IMPLEMENTATION
+#define NANOSVG_IMPLEMENTATION
+#define NANOSVGRAST_IMPLEMENTATION
+
+#include "term.h"
 
 #include "sprite.h"
 #include "misc.h"
@@ -11,6 +16,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "stb_image.h"
+#include "nanosvg.h"
+#include "nanosvgrast.h"
+
 enum VariableState blocc_json_variable_data_state(json_object* variable_value)
 {
 	enum json_type type = json_object_get_type(variable_value);
@@ -22,11 +31,8 @@ enum VariableState blocc_json_variable_data_state(json_object* variable_value)
 			char* str = (char*) json_object_get_string(variable_value);
 			return ((strcmp(str, "true") == 0) || (strcmp(str, "false") == 0)) ? VARIABLE_BOOLEAN_STATE : VARIABLE_STRING_STATE;
 		}
-		case json_type_boolean:
-		{
-			// maybe? i'm not sure if it's stored as "boolean"
-			return VARIABLE_BOOLEAN_STATE;
-		}
+		// case json_type_boolean:
+		// ^^ we'll see
 		case json_type_double:
 		{
 			return VARIABLE_NUMBER_STATE;
@@ -61,13 +67,6 @@ void loop_over_variable_types(Sprite* sprite, char* id_name, json_object* variab
 			blocc_variable_set_json(blocc_list_append(list), json_object_array_get_idx(data, i));
 		}
 
-		printf("%d\n", list->length);
-
-		for (int i=0; i<list->length; ++i)
-		{
-			printf("%d %f\n", list->values[i]->state, blocc_variable_get_number(list->values[i]));
-		}
-
 		sprite->lists[sprite->__parse_variable_assign_index] = *list;
 	}
 	else
@@ -82,7 +81,7 @@ void loop_over_variable_types(Sprite* sprite, char* id_name, json_object* variab
 	sprite->__parse_variable_assign_index++;
 }
 
-Sprite* sprite_json_parse(json_object* sprite_node_point)
+Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 {
 	Sprite* s = malloc(sizeof(Sprite));
 	s->x = 0;
@@ -102,6 +101,8 @@ Sprite* sprite_json_parse(json_object* sprite_node_point)
 	s->stage = (bool)json_object_get_boolean(json_object_object_get(sprite_node_point, "isStage"));
 	s->name = (char*)json_object_get_string(json_object_object_get(sprite_node_point, "name"));
 
+	s->costume_size = 0;
+	s->sound_size = 0;
 	s->variable_size = 0;
 	s->list_size = 0;
 
@@ -140,8 +141,79 @@ Sprite* sprite_json_parse(json_object* sprite_node_point)
 	json_object_object_foreach(lists_node, key2, val2)
 		loop_over_variable_types(s, key2, val2);
 
+	json_object* costumes_node = json_object_object_get(sprite_node_point, "costumes");
+	json_object* sounds_node = json_object_object_get(sprite_node_point, "sounds");
 
-	printf("initalized sprite %s ()\n", s->name);
+	int json_costume_length = json_object_array_length(costumes_node);
+	int json_sounds_length = json_object_array_length(sounds_node);
+
+	printf("loading assets for %s... (%d)\n", s->name, json_costume_length + json_sounds_length);
+
+	for (int i=0; i<json_costume_length; ++i)
+	{
+		json_object* costume_node_point = json_object_array_get_idx(costumes_node, i);
+
+		char* costume_name = (char*)json_object_get_string(json_object_object_get(costume_node_point, "name"));
+		char* costume_filename = (char*)json_object_get_string(json_object_object_get(costume_node_point, "md5ext"));
+		char* data_format = (char*)json_object_get_string(json_object_object_get(costume_node_point, "dataFormat"));
+
+		unsigned char* img_data = NULL;
+		int img_width, img_height;
+
+		if (!strcmp(data_format, "svg"))
+		{
+			struct NSVGimage* image = nsvgParse(blocc_read_file_contents(reader->main_zip, costume_filename), "px", 96);
+
+			if (image == NULL)
+			{
+				printf("%s failed to parse svg %s as %s\n", TERM_ERROR("costume error"), costume_filename, costume_name);
+				continue;
+			}
+
+			NSVGrasterizer *rast = nsvgCreateRasterizer();
+
+			if (rast == NULL)
+			{
+				printf("%s failed to init nsvgRasterizer for, %s as %s\n", TERM_ERROR("costume error"), costume_filename, costume_name);
+				continue;
+			}
+
+			img_width = (int)image->width;
+			img_height = (int)image->height;
+
+			img_data = malloc(img_width * img_height * 4);
+
+			nsvgRasterize(rast, image, 0, 0, 1, img_data, img_width, img_height, img_width*4);
+
+			nsvgDelete(image);
+		}
+		else if (!strcmp(data_format, "png"))
+		{
+
+		}
+		else
+		{
+			printf("%s unsupported format %s (%s as %s)\n", TERM_ERROR("costume error"), data_format, costume_filename, costume_name);
+		}
+
+		if (img_data != NULL)
+		{
+			GLuint texture_id;
+			glGenTextures(1, &texture_id);
+
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, img_width, img_height, 0, GL_RGB, GL_UNSIGNED_BYTE, img_data);
+			glGenerateMipmap(GL_TEXTURE_2D);
+
+			stbi_image_free(img_data);
+		}
+	}
+
+	printf("initalized sprite %s (variables: %d, costumes: %d, sounds: %d)\n", s->name, s->variable_size + s->list_size, s->costume_size, s->sound_size);
 
 	return s;
 }

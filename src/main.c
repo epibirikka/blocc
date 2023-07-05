@@ -1,19 +1,136 @@
+#include "nanosvg.h"
+#include "nanosvgrast.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
+#include <GL/gl.h>
+#include <GL/glu.h>
+
 #include "project.h"
 #include "reader.h"
+#include "term.h"
 #include "variable.h"
+
+#include "xrender.h"
+
+#include <getopt.h>
+
+#ifdef PORT_WINDOWS
+#elif PORT_UNIX
+
+
+#endif
+
+
+static struct option opt_long_options[] = {
+	{"impatient", no_argument, NULL, 0},
+
+};
 
 int main(int arglength, char** argv)
 {
-	BloccReader reader = blocc_read_file("Angry Birds.sb3");
-	Project* project = blocc_project_parse(&reader);
+	if (arglength <= 1)
+	{
+#if PORT_WINDOWS
+		char* compiled_specification_notice = "running windows";
+#elif PORT_UNIX
+		char* compiled_specification_notice = "running unix";
+#else
+		char* compiled_specification_notice = "unspecified platform";
+#endif
 
+		printf(
+			"%s---------------- blocc ---------------%s\n"
+			"%sscratch interpreter native for opengl made in c%s\n"
+			"(%s, by a bored programmer)\n\n"
+			"%susage:%s\n"
+			"online example: blocc [project id]\n"
+			"offline example: blocc [project sb3 filename]\n\n"
+			"%sparameters%s:\n"
+
+			"-- [project id] [project sb3 filename]\nObviously loads any project with this parameter.\nUse [project id] to cache download projects online, or [project sb3 filename] to run a project offline.\n"
+
+			"\n"
+
+			"%soptional flags%s:\n"
+			"--fullscreen -f\nWell... toggles fullscreen?\n"
+			"\n"
+
+			"--fencing\nEnable sprites to go beyond the stage dimensions\n"
+			"\n"
+
+			"--fps [frame rate]\nSet project framerate from just 30fps, setting to zero will depend on how fast your computer can run.\n(Some games or projects aren't dynamic on other framerates.)\n"
+			"\n"
+
+			"--infiniteclones\nEnable sprites to have unlimited clones. (may be less perfomant)\n"
+			"\n"
+
+			"--impatient -i\nEnable turbo mode (can be toggled Shift+Flag at the green flag menu)\n"
+			"\n"
+
+			"--debugmenu\nEnable a menu about measuring very technical details.\n"
+			"\n"
+
+			"--controlmenu \nEnable green flag menu user interface.\n"
+			"\n"
+
+			"--console -c\nRun project for terminal only, useful for making analytic-driven applications.\n(Obviously as there's no screen, some sensing blocks don't work here.)\n"
+			"\n"
+
+			"\n",
+		
+			TERM_MODE("3"),
+			TERM_MODE("0"),
+			TERM_MODE("1"),
+			TERM_MODE("0"),
+			compiled_specification_notice,
+			TERM_MODE("1"),
+			TERM_MODE("0"),
+			TERM_MODE("1"),
+			TERM_MODE("0"),
+			TERM_MODE("1"),
+			TERM_MODE("0")
+		);
+
+		return 1;
+	}
+	
+	BloccReader reader = blocc_read_file(argv[1]);
+
+	if (reader.failed)
+	{
+		perror(TERM_ERROR("reader failure"));
+		blocc_finish_read(&reader);
+		return 1;
+	}
+
+	Project* project = blocc_project_parse(&reader);
 	blocc_finish_read(&reader);
 
+	if (project->failed)
+	{
+		perror(TERM_ERROR("parsing failure"));
+		return 1;
+	}
 
+	
+	blocc_project_init(project);
 
-	return 0;
+#ifdef PORT_WINDOWS
+	
+#elif PORT_UNIX
+	if (blocc_xrender_setup() == 1)
+	{
+		perror("failure to setup window");
+		return 1;
+	}
+
+	blocc_xrender_loop();
+	blocc_xrender_safely_exit();
+#else
+	printf("Needs implementation...\n");
+#endif
+
 }

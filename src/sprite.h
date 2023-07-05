@@ -1,5 +1,6 @@
 #pragma once
 
+#include "reader.h"
 #define MAX_VARIABLE_LIMIT 10000
 #define MAX_COSTUME_LIMIT 10000
 
@@ -7,10 +8,19 @@
 #include "variable.h"
 #include "bool.h"
 
+#include <GL/glu.h>
+
 enum SpriteRotationStyle {
 	ROTATE_ALL_AROUND,
 	ROTATE_LEFT_RIGHT,
 	ROTATE_NONE,
+};
+
+// [x y] [ux, uy]
+const GLfloat sprite_vertices[] = {
+	-1, 1, 0, 0,
+	1, 1, 1, 0,
+	-1, -1, 0, 1,
 };
 
 typedef struct {
@@ -33,6 +43,8 @@ typedef struct {
 
 	enum SpriteRotationStyle rotation_style;
 
+	int costume_size;
+	int sound_size;
 	int variable_size;
 	int list_size;
 
@@ -42,5 +54,10 @@ typedef struct {
 	int __parse_variable_assign_index;
 } Sprite;
 
+typedef struct
+{
+	char* name;
+	GLuint texture_id;
+} Costume;
 
-Sprite* sprite_json_parse(struct json_object* sprite_node_point);
+Sprite* sprite_json_parse(struct json_object* sprite_node_point, BloccReader* reader);
