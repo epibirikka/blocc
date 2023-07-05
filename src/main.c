@@ -1,19 +1,17 @@
-#include "nanosvg.h"
-#include "nanosvgrast.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
-#include <GL/gl.h>
-#include <GL/glu.h>
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
 
 #include "project.h"
+#include "sprite.h"
 #include "reader.h"
 #include "term.h"
 #include "variable.h"
-
-#include "xrender.h"
+#include "render.h"
+#include "shader.h"
 
 #include <getopt.h>
 
@@ -22,7 +20,6 @@
 
 
 #endif
-
 
 static struct option opt_long_options[] = {
 	{"impatient", no_argument, NULL, 0},
@@ -96,7 +93,13 @@ int main(int arglength, char** argv)
 
 		return 1;
 	}
-	
+
+	if (!blocc_render_setup())
+	{
+		perror(TERM_ERROR("blocc_render_setup failed"));
+		return 1;
+	}
+
 	BloccReader reader = blocc_read_file(argv[1]);
 
 	if (reader.failed)
@@ -117,20 +120,6 @@ int main(int arglength, char** argv)
 
 	
 	blocc_project_init(project);
-
-#ifdef PORT_WINDOWS
-	
-#elif PORT_UNIX
-	if (blocc_xrender_setup() == 1)
-	{
-		perror("failure to setup window");
-		return 1;
-	}
-
-	blocc_xrender_loop();
-	blocc_xrender_safely_exit();
-#else
-	printf("Needs implementation...\n");
-#endif
+	blocc_render_loop(project);
 
 }

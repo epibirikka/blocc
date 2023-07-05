@@ -8,7 +8,7 @@
 #include "variable.h"
 #include "bool.h"
 
-#include <GL/glu.h>
+#include "glad/glad.h"
 
 enum SpriteRotationStyle {
 	ROTATE_ALL_AROUND,
@@ -17,10 +17,13 @@ enum SpriteRotationStyle {
 };
 
 // [x y] [ux, uy]
-const GLfloat sprite_vertices[] = {
-	-1, 1, 0, 0,
-	1, 1, 1, 0,
-	-1, -1, 0, 1,
+static const GLfloat sprite_vertices[] = {
+	-1, 1, 0, 0, 0,
+	1, 1, 0, 1, 0,
+	-1, -1, 0, 0, 1,
+	1, 1, 0, 1, 0,
+	-1, -1, 0, 0, 1,
+	1, -1, 0, 1, 1,
 };
 
 typedef struct {

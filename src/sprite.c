@@ -20,6 +20,8 @@
 #include "nanosvg.h"
 #include "nanosvgrast.h"
 
+#include "glad/glad.h"
+
 enum VariableState blocc_json_variable_data_state(json_object* variable_value)
 {
 	enum json_type type = json_object_get_type(variable_value);

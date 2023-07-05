@@ -3,8 +3,26 @@
     "arguments": [
       "/usr/bin/clang",
       "-c",
+      "-Iinclude/",
       "-Isrc/",
-      "-std=c99",
+      "-D",
+      "PORT_UNIX=1",
+      "-o",
+      "build/glad.o",
+      "src/glad.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/glad.c",
+    "output": "/home/erika/projects/blocc/build/glad.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Iinclude/",
+      "-Isrc/",
+      "-D",
+      "PORT_UNIX=1",
       "-o",
       "build/main.o",
       "src/main.c"
@@ -17,8 +35,10 @@
     "arguments": [
       "/usr/bin/clang",
       "-c",
+      "-Iinclude/",
       "-Isrc/",
-      "-std=c99",
+      "-D",
+      "PORT_UNIX=1",
       "-o",
       "build/project.o",
       "src/project.c"
@@ -31,8 +51,10 @@
     "arguments": [
       "/usr/bin/clang",
       "-c",
+      "-Iinclude/",
       "-Isrc/",
-      "-std=c99",
+      "-D",
+      "PORT_UNIX=1",
       "-o",
       "build/reader.o",
       "src/reader.c"
@@ -45,8 +67,10 @@
     "arguments": [
       "/usr/bin/clang",
       "-c",
+      "-Iinclude/",
       "-Isrc/",
-      "-std=c99",
+      "-D",
+      "PORT_UNIX=1",
       "-o",
       "build/sprite.o",
       "src/sprite.c"
@@ -54,5 +78,53 @@
     "directory": "/home/erika/projects/blocc",
     "file": "/home/erika/projects/blocc/src/sprite.c",
     "output": "/home/erika/projects/blocc/build/sprite.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Iinclude/",
+      "-Isrc/",
+      "-D",
+      "PORT_UNIX=1",
+      "-o",
+      "build/shader.o",
+      "src/shader.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/shader.c",
+    "output": "/home/erika/projects/blocc/build/shader.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Iinclude/",
+      "-Isrc/",
+      "-D",
+      "PORT_UNIX=1",
+      "-o",
+      "build/render.o",
+      "src/render.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/render.c",
+    "output": "/home/erika/projects/blocc/build/render.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Iinclude/",
+      "-Isrc/",
+      "-D",
+      "PORT_UNIX=1",
+      "-o",
+      "build/variable.o",
+      "src/variable.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/variable.c",
+    "output": "/home/erika/projects/blocc/build/variable.o"
   }
 ]
