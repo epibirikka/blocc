@@ -1,5 +1,4 @@
 #define STB_IMAGE_IMPLEMENTATION
-#define STB_IMAGE_WRITE_IMPLEMENTATION
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
 
@@ -18,7 +17,6 @@
 #include <stdlib.h>
 
 #include "stb_image.h"
-#include "stb_image_write.h"
 
 #include "nanosvg.h"
 #include "nanosvgrast.h"
@@ -193,10 +191,6 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 
 			nsvgRasterize(rast, image, 0, 0, 1, img_data, img_width, img_height, img_width*4);
 
-			char adfsdfas[100];
-			sprintf(adfsdfas, "test/%s.png", costume_name);
-
-			stbi_write_png(adfsdfas, img_width, img_height, 4, img_data, img_width*4);
 			nsvgDeleteRasterizer(rast);
 			nsvgDelete(image);
 		}
