@@ -26,6 +26,12 @@ static const GLfloat sprite_vertices[] = {
 	1, -1, 0, 1, 1,
 };
 
+typedef struct
+{
+	char* name;
+	GLuint texture_id;
+} Costume;
+
 typedef struct {
 	bool failed;
 
@@ -53,14 +59,9 @@ typedef struct {
 
 	Variable* variables;
 	List* lists;
+	Costume* costumes;
 	
 	int __parse_variable_assign_index;
 } Sprite;
-
-typedef struct
-{
-	char* name;
-	GLuint texture_id;
-} Costume;
 
 Sprite* sprite_json_parse(struct json_object* sprite_node_point, BloccReader* reader);

@@ -7,29 +7,28 @@
 
 #include <time.h>
 
+#include <GLFW/glfw3.h>
+
 void blocc_project_init(Project* project)
 {
-	project->__measure_start_time = clock();
+	project->__measure_start_time = glfwGetTime();
 }
 
 void blocc_project_run_tick(Project* project)
 {
-	clock_t current_time = clock();
-	double current_time_double = difftime(current_time, project->__measure_start_time) * 1e-6;
+	double current_time = glfwGetTime();
+	double project_current_time = current_time - project->__measure_start_time;
 }
 
 Project* blocc_project_parse(BloccReader* reader)
 {
 	Project* p = malloc(sizeof(Project));
-	p->failed = FALSE;
 	p->sprite_size = 0;
 
 	if (reader->json_contents == NULL)
 	{
 		perror("reader->json_contents null");
-
-		p->failed = TRUE;
-		return p;
+		return NULL;
 	}
 
 	struct json_object *parser = json_tokener_parse(reader->json_contents);
@@ -37,9 +36,7 @@ Project* blocc_project_parse(BloccReader* reader)
 	if (parser == NULL)
 	{
 		perror("failed to parse");
-		
-		p->failed = TRUE;
-		return p;
+		return NULL;
 	}
 
 	json_object* targets = json_object_object_get(parser, "targets");
@@ -49,9 +46,7 @@ Project* blocc_project_parse(BloccReader* reader)
 	if (p->sprite_size <= 0)
 	{
 		perror("p->sprite_size none");
-
-		p->failed = TRUE;
-		return p;
+		return NULL;
 	}
 
 	p->sprites = malloc(sizeof(Sprite) * p->sprite_size);

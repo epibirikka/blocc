@@ -7,6 +7,7 @@
 #include "glad/glad.h"
 #include "GLFW/glfw3.h"
 
+
 void glfw_error_callback(int error, char* description)
 {
 	fprintf(stderr, "%s %s\n", TERM_ERROR("glfw error"), description);
@@ -17,9 +18,7 @@ void glfw_size_callback(GLFWwindow* window, int width, int height)
 	glViewport(0, 0, width, height);
 }
 
-static GLFWwindow* main_window;
-
-bool blocc_render_window_setup()
+bool blocc_render_window_setup(BloccRenderGL* brgl)
 {
 	if (!glfwInit())
 	{
@@ -27,17 +26,17 @@ bool blocc_render_window_setup()
 		return FALSE;
 	}
 
-	main_window = glfwCreateWindow(480, 360, "blocc - project", NULL, NULL);
+	brgl->main_window = glfwCreateWindow(480, 360, "blocc - project", NULL, NULL);
 
-	if (main_window == NULL)
+	if (brgl->main_window == NULL)
 	{
 		perror(TERM_ERROR("failed to create window"));
 		return FALSE;
 	}
 
-	glfwMakeContextCurrent(main_window);
+	glfwMakeContextCurrent(brgl->main_window);
 
-	glfwSetFramebufferSizeCallback(main_window, glfw_size_callback);
+	glfwSetFramebufferSizeCallback(brgl->main_window, glfw_size_callback);
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
 	{
@@ -49,51 +48,71 @@ bool blocc_render_window_setup()
 	return TRUE;
 }
 
-static Shader* sprite_rect_shader;
-static GLuint sprite_vbo;
-static GLuint sprite_vao;
-
-bool blocc_render_setup()
+BloccRenderGL* blocc_render_setup()
 {
-	if (!blocc_render_window_setup())
+	BloccRenderGL* brgl = malloc(sizeof(BloccRenderGL));
+	brgl->main_window = NULL;
+	brgl->failed_init = FALSE;
+
+	if (!blocc_render_window_setup(brgl))
 	{
-		return FALSE;
+		return NULL;
 	}
 
-	sprite_rect_shader = blocc_shader_new_compile(sprite_vertex_shader, sprite_fragment_shader);
+	brgl->sprite_rect_shader = blocc_shader_new_compile(sprite_vertex_shader, sprite_fragment_shader);
 
-	glGenBuffers(1, &sprite_vbo);
-	glBindBuffer(GL_ARRAY_BUFFER, sprite_vbo);
+	glGenBuffers(1, &brgl->sprite_vbo);
+	glBindBuffer(GL_ARRAY_BUFFER, brgl->sprite_vbo);
 
 	glBufferData(GL_ARRAY_BUFFER, sizeof(sprite_vertices), sprite_vertices, GL_STATIC_DRAW);
 
-	glGenVertexArrays(1, &sprite_vao);
-	glBindVertexArray(sprite_vao);
+	glGenVertexArrays(1, &brgl->sprite_vao);
+	glBindVertexArray(brgl->sprite_vao);
 
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(GLfloat), (void*)0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
 	glEnableVertexAttribArray(0);
 
-	return TRUE;
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+	glEnableVertexAttribArray(1);
+
+	return brgl;
 }
 
-void blocc_render_loop(Project* project)
+void blocc_render_loop(BloccRenderGL* brgl, Project* project)
 {
-	if (main_window == NULL)
+	if (brgl == NULL)
 	{
-		perror(TERM_ERROR("main_window is NULL, attempted to loop"));
+		perror(TERM_ERROR("no brgl given, attempted to loop"));
 		return;
 	}
 
-	while (!glfwWindowShouldClose(main_window))
+	if (brgl->main_window == NULL)
+	{
+		perror(TERM_ERROR("main_window null, attempted to loop"));
+		return;
+	}
+
+	while (!glfwWindowShouldClose(brgl->main_window))
 	{
 		glClearColor(1, 1, 1, 1);
 		glClear(GL_COLOR_BUFFER_BIT);
 
-		glUseProgram(sprite_rect_shader->id);
-		glBindVertexArray(sprite_vao);
+		glUseProgram(brgl->sprite_rect_shader->id);
+
+		mat4 mat4 = mat_init();
+		glm_rotate(mat4, glfwGetTime(), (vec3){0, 0, 1});
+
+		blocc_shader_set_matrix4(brgl->sprite_rect_shader, "transform", mat4);
+
+		int a = project->sprites[1].costumes[0].texture_id;
+
+		glActiveTexture(GL_TEXTURE0);
+		blocc_shader_set_int(brgl->sprite_rect_shader, "e_texture", a);
+
+		glBindVertexArray(brgl->sprite_vao);
 		glDrawArrays(GL_TRIANGLES, 0, 6);
 
-		glfwSwapBuffers(main_window);
+		glfwSwapBuffers(brgl->main_window);
 		glfwPollEvents();
 	}
 }

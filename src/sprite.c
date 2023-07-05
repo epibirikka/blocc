@@ -1,4 +1,5 @@
 #define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_IMPLEMENTATION
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
 
@@ -17,6 +18,8 @@
 #include <stdlib.h>
 
 #include "stb_image.h"
+#include "stb_image_write.h"
+
 #include "nanosvg.h"
 #include "nanosvgrast.h"
 
@@ -151,6 +154,9 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 
 	printf("loading assets for %s... (%d)\n", s->name, json_costume_length + json_sounds_length);
 
+	s->costumes = malloc(sizeof(Costume) * json_costume_length);
+	s->costume_size = 0;
+
 	for (int i=0; i<json_costume_length; ++i)
 	{
 		json_object* costume_node_point = json_object_array_get_idx(costumes_node, i);
@@ -187,6 +193,11 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 
 			nsvgRasterize(rast, image, 0, 0, 1, img_data, img_width, img_height, img_width*4);
 
+			char adfsdfas[100];
+			sprintf(adfsdfas, "test/%s.png", costume_name);
+
+			stbi_write_png(adfsdfas, img_width, img_height, 4, img_data, img_width*4);
+			nsvgDeleteRasterizer(rast);
 			nsvgDelete(image);
 		}
 		else if (!strcmp(data_format, "png"))
@@ -201,6 +212,7 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 		if (img_data != NULL)
 		{
 			GLuint texture_id;
+			glActiveTexture(GL_TEXTURE0);
 			glGenTextures(1, &texture_id);
 
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -208,8 +220,15 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, img_width, img_height, 0, GL_RGB, GL_UNSIGNED_BYTE, img_data);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, img_width, img_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data);
 			glGenerateMipmap(GL_TEXTURE_2D);
+
+			Costume* costume = malloc(sizeof(Costume));
+			costume->name = costume_name;
+			costume->texture_id = texture_id;
+
+			s->costumes[s->costume_size] = *costume;
+			s->costume_size++;
 
 			stbi_image_free(img_data);
 		}

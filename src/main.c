@@ -10,8 +10,8 @@
 #include "reader.h"
 #include "term.h"
 #include "variable.h"
-#include "render.h"
 #include "shader.h"
+#include "render.h"
 
 #include <getopt.h>
 
@@ -94,7 +94,9 @@ int main(int arglength, char** argv)
 		return 1;
 	}
 
-	if (!blocc_render_setup())
+	BloccRenderGL* brgl = blocc_render_setup();
+
+	if (brgl == NULL)
 	{
 		perror(TERM_ERROR("blocc_render_setup failed"));
 		return 1;
@@ -112,7 +114,7 @@ int main(int arglength, char** argv)
 	Project* project = blocc_project_parse(&reader);
 	blocc_finish_read(&reader);
 
-	if (project->failed)
+	if (project == NULL)
 	{
 		perror(TERM_ERROR("parsing failure"));
 		return 1;
@@ -120,6 +122,6 @@ int main(int arglength, char** argv)
 
 	
 	blocc_project_init(project);
-	blocc_render_loop(project);
+	blocc_render_loop(brgl, project);
 
 }
