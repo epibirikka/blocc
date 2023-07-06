@@ -29,10 +29,13 @@ static const GLfloat sprite_vertices[] = {
 typedef struct
 {
 	char* name;
+	int width;
+	int height;
 	GLuint texture_id;
 } Costume;
 
 typedef struct {
+	// general info
 	bool failed;
 
 	char* name;
@@ -62,6 +65,9 @@ typedef struct {
 	Costume* costumes;
 	
 	int __parse_variable_assign_index;
+
+	// specific code stuff
+	double waitingTime;
 } Sprite;
 
 Sprite* sprite_json_parse(struct json_object* sprite_node_point, BloccReader* reader);

@@ -75,7 +75,61 @@ BloccRenderGL* blocc_render_setup()
 	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
 	glEnableVertexAttribArray(1);
 
+	glUseProgram(brgl->sprite_rect_shader->id);
+	blocc_shader_set_int(brgl->sprite_rect_shader, "e_texture", 0);
+
 	return brgl;
+}
+
+void blocc_project_render(BloccRenderGL* brgl, Project* project)
+{
+	// pen
+	// stamping is considered
+	
+	// sprites and clones
+	glUseProgram(brgl->sprite_rect_shader->id);
+
+	for (int i=0; i<project->sprite_size; ++i)
+	{
+		Sprite* sprite = &project->sprites[i];
+
+		if (sprite == NULL)
+		{
+			continue;
+		}
+
+		if (!sprite->visible)
+		{
+			continue;
+		}
+
+		Costume* costume;
+
+		if ((sprite->costume_index >= 0 && sprite->costume_index < sprite->costume_size) && sprite->costumes[sprite->costume_index].texture_id >= 0)
+		{
+			costume = &sprite->costumes[sprite->costume_index];
+		}
+
+		if (costume == NULL)
+		{
+			continue;
+		}
+
+		mat4 mat4 = mat_init();
+		float sprite_size_percentage = sprite->size * 0.01;
+
+		glm_translate(mat4, (vec3){sprite->x / (project->width * 0.5), sprite->y / (project->height * 0.5), sprite->layer * 0.0001});
+		glm_scale(mat4, (vec3){(sprite_size_percentage * costume->width) / (project->width * 2), (sprite_size_percentage * costume->height) / (project->height * 2), 1});
+
+		blocc_shader_set_matrix4(brgl->sprite_rect_shader, "transform", mat4);
+
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, costume->texture_id);
+
+		glBindVertexArray(brgl->sprite_vao);
+
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+	}
 }
 
 void blocc_render_loop(BloccRenderGL* brgl, Project* project)
@@ -92,25 +146,17 @@ void blocc_render_loop(BloccRenderGL* brgl, Project* project)
 		return;
 	}
 
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glfwSwapInterval(0);
+
 	while (!glfwWindowShouldClose(brgl->main_window))
 	{
 		glClearColor(1, 1, 1, 1);
 		glClear(GL_COLOR_BUFFER_BIT);
 
-		glUseProgram(brgl->sprite_rect_shader->id);
-
-		mat4 mat4 = mat_init();
-		glm_rotate(mat4, glfwGetTime(), (vec3){0, 0, 1});
-
-		blocc_shader_set_matrix4(brgl->sprite_rect_shader, "transform", mat4);
-
-		int a = project->sprites[1].costumes[0].texture_id;
-
-		glActiveTexture(GL_TEXTURE0);
-		blocc_shader_set_int(brgl->sprite_rect_shader, "e_texture", a);
-
-		glBindVertexArray(brgl->sprite_vao);
-		glDrawArrays(GL_TRIANGLES, 0, 6);
+		blocc_project_render(brgl, project);
+		blocc_project_run_tick(project);
 
 		glfwSwapBuffers(brgl->main_window);
 		glfwPollEvents();

@@ -87,16 +87,18 @@ void loop_over_variable_types(Sprite* sprite, char* id_name, json_object* variab
 Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 {
 	Sprite* s = malloc(sizeof(Sprite));
-	s->x = 0;
-	s->y = 0;
-	s->size = 100;
-	s->visible = TRUE;
-	s->volume = 100;
-	s->direction = 0;
-	s->layer = 0;
-	s->draggable = FALSE;
+	s->x = json_object_get_double(json_object_object_get(sprite_node_point, "x"));
+	s->y = json_object_get_double(json_object_object_get(sprite_node_point, "y"));
+	s->size = json_object_get_double(json_object_object_get(sprite_node_point, "size"));
+	s->draggable = json_object_get_boolean(json_object_object_get(sprite_node_point, "visible"));
+	s->volume = json_object_get_double(json_object_object_get(sprite_node_point, "volume"));
+	s->direction = json_object_get_double(json_object_object_get(sprite_node_point, "direction"));
+	s->layer = json_object_get_int(json_object_object_get(sprite_node_point, "layerOrder"));
+	s->draggable = json_object_get_boolean(json_object_object_get(sprite_node_point, "draggable"));
 	s->name = "unknown";
 	s->costume_index = 0;
+
+	printf("%f %f %f\n", s->x, s->y, s->size);
 
 	s->failed = FALSE;
 	s->rotation_style = ROTATE_ALL_AROUND;
@@ -164,11 +166,11 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 		char* data_format = (char*)json_object_get_string(json_object_object_get(costume_node_point, "dataFormat"));
 
 		unsigned char* img_data = NULL;
-		int img_width, img_height;
+		int img_width, img_height, img_channels;
 
 		if (!strcmp(data_format, "svg"))
 		{
-			struct NSVGimage* image = nsvgParse(blocc_read_file_contents(reader->main_zip, costume_filename), "px", 96);
+			struct NSVGimage* image = nsvgParse(blocc_read_file_contents(reader->main_zip, costume_filename, NULL), "px", 96);
 
 			if (image == NULL)
 			{
@@ -197,6 +199,13 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 		else if (!strcmp(data_format, "png"))
 		{
 
+			// stbi_load_from_memory();
+			unsigned long size;
+			char* image_file_contents = blocc_read_file_contents(reader->main_zip, costume_filename, &size);
+
+			img_data = stbi_load_from_memory((unsigned char*)image_file_contents, size, &img_width, &img_height, &img_channels, 0);
+
+			free(image_file_contents);
 		}
 		else
 		{
@@ -208,18 +217,21 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 			GLuint texture_id;
 			glActiveTexture(GL_TEXTURE0);
 			glGenTextures(1, &texture_id);
+			glBindTexture(GL_TEXTURE_2D, texture_id);
 
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, img_width, img_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, img_width, img_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data);
 			glGenerateMipmap(GL_TEXTURE_2D);
 
 			Costume* costume = malloc(sizeof(Costume));
 			costume->name = costume_name;
 			costume->texture_id = texture_id;
+			costume->width = img_width;
+			costume->height = img_height;
 
 			s->costumes[s->costume_size] = *costume;
 			s->costume_size++;

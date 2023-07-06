@@ -20,6 +20,7 @@ compile:
 
 	clang -c src/main.c -o "build/main.o" $(SOURCE_COMPILE_ARGS)
 	clang -c src/project.c -o "build/project.o" $(SOURCE_COMPILE_ARGS)
+	clang -c src/code.c -o "build/code.o" $(SOURCE_COMPILE_ARGS)
 	clang -c src/reader.c -o "build/reader.o" $(SOURCE_COMPILE_ARGS)
 	clang -c src/sprite.c -o "build/sprite.o" $(SOURCE_COMPILE_ARGS)
 	clang -c src/shader.c -o "build/shader.o" $(SOURCE_COMPILE_ARGS)
@@ -29,4 +30,4 @@ compile:
 
 	clang build/*.o -o build/main $(LINK_ARGS)
 run:
-	./build/main test.sb3
+	./build/main ppaddle.sb3

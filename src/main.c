@@ -12,6 +12,7 @@
 #include "variable.h"
 #include "shader.h"
 #include "render.h"
+#include "code.h"
 
 #include <getopt.h>
 
@@ -120,6 +121,7 @@ int main(int arglength, char** argv)
 		return 1;
 	}
 
+	printf("%s[running opengl version %s]%s\n", TERM_MODE("1;33"), glGetString(GL_VERSION),TERM_MODE("0"));
 	
 	blocc_project_init(project);
 	blocc_render_loop(brgl, project);

@@ -29,11 +29,12 @@ static const char* sprite_vertex_shader =
 static const char* sprite_fragment_shader = 
 	"#version 330 core\n"
 	"out vec4 frag_color;\n"
-	"uniform sampler2D e_texture;"
+	"uniform sampler2D e_texture;\n"
 	"in vec2 tex_pos;\n"
 	"void main()\n"
 	"{\n"
-	"	frag_color = texture(e_texture, tex_pos);\n"
+	"	vec4 texcolor = texture(e_texture, tex_pos);\n"
+	"	frag_color = texcolor;\n"
 	"}\n"
 	"\0";
 
