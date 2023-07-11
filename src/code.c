@@ -66,6 +66,9 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 			case json_type_string:
 			{
 				inp->input_type = BLOCKINPUT_EXPRESSION;
+				blocc_variable_set_string(inp->input_data, (char*)json_object_get_string(shadow_static_input));
+				printf("%s%s%s %s %s\n", TERM_MODE("1;31"), block->link_id, TERM_MODE("0"), json_object_to_json_string(input_val), json_object_to_json_string(shadow_static_input));
+
 				break;
 			}
 			case json_type_array:
@@ -138,6 +141,30 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 		block_tackle_menus(n_block);
 
 		sprite->blocks[block_assign_index++] = *n_block;
+	}
+
+	// link blocks
+	for (int i=0; i<sprite->blocks_size; ++i)
+	{
+		Block* block = &sprite->blocks[i];
+
+		printf("{HEAD %s %s} -> ", __opcode_lookup[(int)block->opcode].match_string, block->link_id);
+
+		for (int j=0; j<block->inputs_size; ++j)
+		{
+			BlockInput* blockinp = &block->inputs[j];
+
+			if (blockinp->input_type != BLOCKINPUT_EXPRESSION)
+			{
+				continue;
+			}
+
+			Block* block_ref_id = blocc_sprite_get_block_id(sprite, blocc_variable_get_string(blockinp->input_data));
+			blockinp->block_ref = (struct Block*)block_ref_id;
+			printf("{%s %s} ", __opcode_lookup[(int)blockinp->block_ref->opcode].match_string, block_ref_id->link_id);
+		}
+
+		printf("\n");
 	}
 
 	return TRUE;

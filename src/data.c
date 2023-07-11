@@ -9,7 +9,6 @@ enum BloccOpcode lookup_blocc_opcode(char* opcode_id)
 	{
 		if (!strcmp(opcode_id, __opcode_lookup[i].match_string))
 		{
-			printf("op: %s %d\n", __opcode_lookup[i].match_string, __opcode_lookup[i].target);
 			return __opcode_lookup[i].target;
 		}
 	}

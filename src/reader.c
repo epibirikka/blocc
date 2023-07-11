@@ -13,7 +13,7 @@ struct zip_stat get_file_stat(zip_t* zipper, char* name)
 
 char* blocc_read_file_contents(zip_t* zipper, char* name, unsigned long *content_size)
 {
-	printf("[zipper] reading %s\n", name);
+	// printf("[zipper] reading %s\n", name);
 
 	struct zip_stat st = get_file_stat(zipper, name);
 
