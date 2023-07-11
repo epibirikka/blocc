@@ -57,6 +57,8 @@ Project* blocc_project_parse(BloccReader* reader)
 {
 	Project* p = malloc(sizeof(Project));
 	blocc_project_set_framerate(p, 30);
+
+	p->username = "unknown";
 	p->width = 480;
 	p->height = 360;
 	p->sprite_size = 0;
@@ -90,7 +92,7 @@ Project* blocc_project_parse(BloccReader* reader)
 	for (int i=0; i<json_object_array_length(targets); ++i)
 	{
 		json_object *sprite_node = json_object_array_get_idx(targets, i);
-		p->sprites[i] = *sprite_json_parse(sprite_node, reader);
+		p->sprites[i] = *sprite_json_parse(p, sprite_node, reader);
 	}
 
 	return p;

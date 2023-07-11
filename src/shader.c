@@ -61,8 +61,6 @@ Shader* blocc_shader_new_compile(const char* vertex_source, const char* fragment
 	glDeleteShader(vertex_shader_id);
 	glDeleteShader(fragment_shader_id);
 
-	printf("shader successfuly compiled! (so rare!)\n");
-
 	return s;
 }
 

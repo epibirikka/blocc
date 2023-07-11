@@ -26,7 +26,7 @@ bool blocc_render_window_setup(BloccRenderGL* brgl)
 		return FALSE;
 	}
 
-	brgl->main_window = glfwCreateWindow(480, 360, "blocc - project", NULL, NULL);
+	brgl->main_window = glfwCreateWindow(1133, 850, "blocc - project", NULL, NULL);
 
 	if (brgl->main_window == NULL)
 	{
@@ -99,6 +99,11 @@ void blocc_project_render(BloccRenderGL* brgl, Project* project)
 		}
 
 		if (!sprite->visible)
+		{
+			continue;
+		}
+
+		if (sprite->stage)
 		{
 			continue;
 		}

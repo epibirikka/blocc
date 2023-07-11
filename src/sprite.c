@@ -1,3 +1,4 @@
+#include "code.h"
 #define STB_IMAGE_IMPLEMENTATION
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
@@ -22,6 +23,19 @@
 #include "nanosvgrast.h"
 
 #include "glad/glad.h"
+
+Block* sprite_block_get_id(Sprite* sprite, char* id)
+{
+	for (int i=0; i<sprite->blocks_size; i++)
+	{
+		if (strcmp(sprite->blocks[i].link_id, id))
+			continue;
+
+		return &sprite->blocks[i];
+	}
+
+	return NULL;
+}
 
 enum VariableState blocc_json_variable_data_state(json_object* variable_value)
 {
@@ -84,21 +98,19 @@ void loop_over_variable_types(Sprite* sprite, char* id_name, json_object* variab
 	sprite->__parse_variable_assign_index++;
 }
 
-Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
+Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_point, BloccReader* reader)
 {
 	Sprite* s = malloc(sizeof(Sprite));
 	s->x = json_object_get_double(json_object_object_get(sprite_node_point, "x"));
 	s->y = json_object_get_double(json_object_object_get(sprite_node_point, "y"));
 	s->size = json_object_get_double(json_object_object_get(sprite_node_point, "size"));
-	s->draggable = json_object_get_boolean(json_object_object_get(sprite_node_point, "visible"));
+	s->visible = json_object_get_boolean(json_object_object_get(sprite_node_point, "visible"));
 	s->volume = json_object_get_double(json_object_object_get(sprite_node_point, "volume"));
 	s->direction = json_object_get_double(json_object_object_get(sprite_node_point, "direction"));
 	s->layer = json_object_get_int(json_object_object_get(sprite_node_point, "layerOrder"));
 	s->draggable = json_object_get_boolean(json_object_object_get(sprite_node_point, "draggable"));
-	s->name = "unknown";
+	s->name = (char *)json_object_get_string(json_object_object_get(sprite_node_point, "name"));
 	s->costume_index = 0;
-
-	printf("%f %f %f\n", s->x, s->y, s->size);
 
 	s->failed = FALSE;
 	s->rotation_style = ROTATE_ALL_AROUND;
@@ -106,6 +118,7 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 	s->stage = (bool)json_object_get_boolean(json_object_object_get(sprite_node_point, "isStage"));
 	s->name = (char*)json_object_get_string(json_object_object_get(sprite_node_point, "name"));
 
+	s->blocks_size = 0;
 	s->costume_size = 0;
 	s->sound_size = 0;
 	s->variable_size = 0;
@@ -145,6 +158,15 @@ Sprite* sprite_json_parse(json_object* sprite_node_point, BloccReader* reader)
 	s->__parse_variable_assign_index = 0;
 	json_object_object_foreach(lists_node, key2, val2)
 		loop_over_variable_types(s, key2, val2);
+
+	printf("loading code for %s...\n", s->name);
+
+	// the best part of scratch ;)
+	// *coding*
+	//
+	// can't forget that!
+	
+	blocc_project_sprite_parse_code(project, s, json_object_object_get(sprite_node_point, "blocks"));
 
 	json_object* costumes_node = json_object_object_get(sprite_node_point, "costumes");
 	json_object* sounds_node = json_object_object_get(sprite_node_point, "sounds");

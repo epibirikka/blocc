@@ -9,8 +9,13 @@ enum VariableState
 	VARIABLE_BOOLEAN_STATE,
 	VARIABLE_NUMBER_STATE,
 	VARIABLE_STRING_STATE,
+
+	// blocc system internal
+	VARIABLE_VARIABLEPOINTER_STATE,
+	VARIABLE_BLOCKPOINTER_STATE,
 };
 
+struct Variable;
 
 typedef struct
 {
@@ -22,11 +27,14 @@ typedef struct
 		char* string_data;
 		long double number_data;
 		int boolean_data;
+		struct Variable* variable_pointer;
 	} data;
 } Variable;
 
 Variable* blocc_variable_new(char* name);
 void blocc_variable_set_json(Variable* variable, json_object* node_data);
+void blocc_variable_set_number(Variable* variable, long double number);
+void blocc_variable_set_string(Variable* variable, char* string);
 
 char* blocc_variable_get_string(Variable* variable);
 double blocc_variable_get_number(Variable* variable);

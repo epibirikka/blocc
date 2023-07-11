@@ -1,5 +1,6 @@
 #pragma once
 
+#include "interpreter.h"
 #include "reader.h"
 #define MAX_VARIABLE_LIMIT 10000
 #define MAX_COSTUME_LIMIT 10000
@@ -9,6 +10,8 @@
 #include "bool.h"
 
 #include "glad/glad.h"
+
+struct Project;
 
 enum SpriteRotationStyle {
 	ROTATE_ALL_AROUND,
@@ -52,6 +55,7 @@ typedef struct {
 	double x;
 	double y;
 	double size;
+	double music_tempo;
 
 	enum SpriteRotationStyle rotation_style;
 
@@ -59,6 +63,7 @@ typedef struct {
 	int sound_size;
 	int variable_size;
 	int list_size;
+	int blocks_size;
 
 	Variable* variables;
 	List* lists;
@@ -66,8 +71,8 @@ typedef struct {
 	
 	int __parse_variable_assign_index;
 
-	// specific code stuff
-	double waitingTime;
+	Block* blocks;
 } Sprite;
 
-Sprite* sprite_json_parse(struct json_object* sprite_node_point, BloccReader* reader);
+Block* sprite_block_get_id(Sprite* sprite, char* id);
+Sprite* sprite_json_parse(struct Project* project, struct json_object* sprite_node_point, BloccReader* reader);

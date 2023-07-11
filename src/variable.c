@@ -60,19 +60,36 @@ void blocc_variable_set_json(Variable* variable, json_object* node_data)
 	}
 }
 
+void blocc_variable_set_number(Variable* variable, long double number)
+{
+	variable->state = VARIABLE_NUMBER_STATE;
+	variable->data.number_data = number;
+}
+
+void blocc_variable_set_string(Variable* variable, char* string)
+{
+	variable->state = strlen(string) <= 0 ? VARIABLE_EMPTY_STATE : VARIABLE_STRING_STATE;
+	variable->data.string_data = string;
+}
+
 char* blocc_variable_get_string(Variable* variable)
 {
-	return variable->state == VARIABLE_STRING_STATE ? variable->data.string_data : "";
+	return (variable != NULL && variable->state == VARIABLE_STRING_STATE) ? variable->data.string_data : "";
 }
 
 double blocc_variable_get_number(Variable* variable)
 {
-	return variable->state == VARIABLE_NUMBER_STATE ? variable->data.number_data : 0.0;
+	return (variable != NULL && variable->state == VARIABLE_NUMBER_STATE) ? variable->data.number_data : 0.0;
 }
 
 bool blocc_variable_get_boolean(Variable* variable)
 {
-	return variable->state == VARIABLE_BOOLEAN_STATE && variable->data.boolean_data;
+	return (variable != NULL && variable->state == VARIABLE_BOOLEAN_STATE) && variable->data.boolean_data;
+}
+
+struct Variable* blocc_variable_get_variable(Variable* variable)
+{
+	return (variable != NULL && variable->state == VARIABLE_VARIABLEPOINTER_STATE) ? variable->data.variable_pointer : NULL;
 }
 
 List* blocc_list_new(char* name)

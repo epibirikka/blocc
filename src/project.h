@@ -1,13 +1,14 @@
 #pragma once
 
-#include "sprite.h"
 #include "reader.h"
 #include "bool.h"
 
 #include <cglm/types.h>
 #include <time.h>
 
-typedef struct
+#include "sprite.h"
+
+typedef struct Project
 {
 	int width;
 	int height;
@@ -21,9 +22,7 @@ typedef struct
 	double __measure_tick_time;
 	double __interval_update_tick;
 
-	bool glsl_sprites_visible[10000];
-	mat4 glsl_sprites_position[10000];
-	GLuint glsl_sprites_textures[10000];
+	char* username;
 } Project;
 
 Project* blocc_project_parse(BloccReader* reader);

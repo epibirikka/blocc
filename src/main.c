@@ -5,8 +5,8 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
-#include "project.h"
 #include "sprite.h"
+#include "project.h"
 #include "reader.h"
 #include "term.h"
 #include "variable.h"
