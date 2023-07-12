@@ -144,4 +144,4 @@ enum BloccOpcode lookup_blocc_menu_associate(enum BloccOpcode opcode);
 enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode);
 
 // debug
-char* __debug_opcode_lookup(enum BloccOpcode opcode);
+char* debug_op(enum BloccOpcode opcode);

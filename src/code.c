@@ -11,6 +11,7 @@
 #include <json-c/json_types.h>
 #include <json-c/linkhash.h>
 #include <string.h>
+#include <unistd.h>
 
 BlockInput* blocc_input_get_name(Block* block, char* name)
 {
@@ -97,6 +98,7 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 		inp->block_ref = NULL;
 
 		json_object* shadow_static_input = json_object_array_get_idx(input_val, 1);
+		inp->debug = shadow_static_input;
 
 		switch (json_object_get_type(shadow_static_input))
 		{
@@ -165,6 +167,24 @@ bool blocc_block_is_shape_imperative(Block* block)
 	return block->shape == BLOCKSHAPE_BLOCK || block->shape == BLOCKSHAPE_WRAP;
 }
 
+void loop_through_input_map(Block* expression, int* order_size, Block** order)
+{
+	(order)[(*order_size)] = expression;
+	(*order_size)++;
+
+	for (int i=0; i<expression->inputs_size; ++i)
+	{
+		BlockInput* blockinp = &expression->inputs[i];
+
+		if (blockinp->input_type != BLOCKINPUT_EXPRESSION)
+		{
+			continue;
+		}
+
+		loop_through_input_map(blockinp->block_ref, order_size, order);
+	}
+}
+
 ExpressionSequence* blocc_expression_sequence_roadmap(Block* block)
 {
 	if (block->shape != BLOCKSHAPE_REPORTER || block->parent == NULL || block->parent->shape == BLOCKSHAPE_REPORTER)
@@ -179,20 +199,23 @@ ExpressionSequence* blocc_expression_sequence_roadmap(Block* block)
 	Block* order[10000];
 	int order_size = 0;
 
-	Block* current = block;
+	printf("start %s from %s\n", debug_op(block->opcode), debug_op(block->parent->opcode));
 
-	int stack[1000];
+	int i = 0;
 
-	// int of input index
-	int stack_counter = 0;
+	// geeksforgeeks mate
+	
+	// TODO: should i implement a non recursive approach? owo
+	loop_through_input_map(block, &order_size, order);
 
-	printf("start %s from %s\n", __debug_opcode_lookup(block->opcode), __debug_opcode_lookup(block->parent->opcode));
+	printf("%d\n", order_size);
 
-	for (;;)
+	for (int i=0; i<order_size; ++i)
 	{
-
+		printf("%d. %s\n", order_size, debug_op(order[order_size]->opcode));
 	}
 
+	
 	return seq;
 }
 
@@ -294,7 +317,7 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 
 		while (current != NULL)
 		{
-			printf("%s\n", __debug_opcode_lookup(current->opcode));
+			printf("%s\n", debug_op(current->opcode));
 
 			current = current->next;
 		}

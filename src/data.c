@@ -52,7 +52,7 @@ enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode)
 	return BLOCKSHAPE_UNDEFINED;
 }
 
-char* __debug_opcode_lookup(enum BloccOpcode opcode)
+char* debug_op(enum BloccOpcode opcode)
 {
 	return __opcode_lookup[opcode].match_string;
 }

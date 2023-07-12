@@ -40,3 +40,5 @@ run:
 	@ echo "Running ./build/main"
 	@ echo ""
 	./build/main testme.sb3
+gdb:
+	@ gdb --args build/main testme.sb3

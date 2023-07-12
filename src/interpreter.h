@@ -17,6 +17,7 @@ struct BlockInput {
 
 	Variable* input_data;
 	Block* block_ref;
+	json_object* debug;
 };
 
 struct Block {
