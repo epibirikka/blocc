@@ -1,6 +1,7 @@
 #include "variable.h"
 #include <json-c/json_object.h>
 #include <json-c/json_types.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -68,18 +69,46 @@ void blocc_variable_set_number(Variable* variable, long double number)
 
 void blocc_variable_set_string(Variable* variable, char* string)
 {
-	variable->state = strlen(string) <= 0 ? VARIABLE_EMPTY_STATE : VARIABLE_STRING_STATE;
+	variable->string_length = strlen(string);
+	variable->state = variable->string_length <= 0 ? VARIABLE_EMPTY_STATE : VARIABLE_STRING_STATE;
 	variable->data.string_data = string;
 }
 
-char* blocc_variable_get_string(Variable* variable)
+void blocc_variable_get_string(Variable* variable, char* ret_char, int size)
 {
-	return (variable != NULL && variable->state == VARIABLE_STRING_STATE) ? variable->data.string_data : "";
+	switch (variable->state)
+	{
+		case VARIABLE_NUMBER_STATE:
+		{
+			if (fmod(variable->data.number_data, 1.0) == 0.0)
+				snprintf(ret_char, size, "%ld", (long)variable->data.number_data);
+			else
+				snprintf(ret_char, size, "%Lf", variable->data.number_data);
+
+			break;
+		}
+		case VARIABLE_STRING_STATE:
+			strncpy(ret_char, variable->data.string_data, size);
+			break;
+		case VARIABLE_BOOLEAN_STATE:
+			snprintf(ret_char, size, "%s", variable->data.boolean_data ? "true" : "false");
+			break;
+		default:
+			snprintf(ret_char, size, "");
+	}
 }
 
-double blocc_variable_get_number(Variable* variable)
+long double blocc_variable_get_number(Variable* variable)
 {
-	return (variable != NULL && variable->state == VARIABLE_NUMBER_STATE) ? variable->data.number_data : 0.0;
+	switch (variable->state)
+	{
+		case VARIABLE_NUMBER_STATE:
+			return variable->data.number_data;
+		case VARIABLE_BOOLEAN_STATE:
+			return (long double)variable->data.boolean_data;
+		default:
+			return 0;
+	}
 }
 
 bool blocc_variable_get_boolean(Variable* variable)
@@ -87,10 +116,15 @@ bool blocc_variable_get_boolean(Variable* variable)
 	return (variable != NULL && variable->state == VARIABLE_BOOLEAN_STATE) && variable->data.boolean_data;
 }
 
-struct Variable* blocc_variable_get_variable(Variable* variable)
+Variable* blocc_variable_get_variable(Variable* variable)
 {
 	return (variable != NULL && variable->state == VARIABLE_VARIABLEPOINTER_STATE) ? variable->data.variable_pointer : NULL;
 }
+
+void blocc_variable_guess_char_type(char *string, VariableData *ret_variable_data, enum VariableState *ret_variable_state)
+{
+}
+
 
 List* blocc_list_new(char* name)
 {

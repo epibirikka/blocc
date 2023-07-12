@@ -5,6 +5,17 @@
 // but to hardcode 2 minute mp3 files by hand.
 //
 // but the tradeoff would be performance instead of comparing strings slow with strcmp();
+// this is tedious
+
+enum BloccShape
+{
+	BLOCKSHAPE_UNDEFINED, // impossible
+	BLOCKSHAPE_BLOCK, // considering cap, but it's usually next = null
+	BLOCKSHAPE_REPORTER,
+	BLOCKSHAPE_HAT,
+	BLOCKSHAPE_WRAP, // also unknown as c blocks by the scratch wiki
+	BLOCKSHAPE_MENU,
+};
 
 enum BloccOpcode {
 	OPCODE_MOTION_MOVESTEPS,
@@ -24,10 +35,8 @@ enum BloccOpcode {
 
 	OPCODE_SENSING_USERNAME,
 	OPCODE_SENSING_TIMER,
-	// gonna try simplify this block to having just a menu, how did this happen?
 	OPCODE_SENSING_KEYPRESSED,
 	OPCODE_SENSING_KEYOPTIONS,
-	// also this?
 	OPCODE_SENSING_DISTANCETO,
 	OPCODE_SENSING_DISTANCETOMENU,
 
@@ -85,4 +94,54 @@ const static struct {
 	{OPCODE_DATA_SETVARIABLETO, "data_setvariableto"},
 };
 
+const static struct {
+	enum BloccOpcode match;
+	enum BloccShape target;
+} __shape_lookup[] = {
+	{OPCODE_MOTION_MOVESTEPS, BLOCKSHAPE_BLOCK},
+	{OPCODE_MOTION_POINTINDIRECTION, BLOCKSHAPE_BLOCK},
+	{OPCODE_MOTION_POINTTOWARDS, BLOCKSHAPE_BLOCK},
+	{OPCODE_MOTION_POINTTOWARDS_MENU, BLOCKSHAPE_MENU},
+	{OPCODE_MOTION_GLIDESECSTOXY, BLOCKSHAPE_BLOCK},
+
+	{OPCODE_LOOKS_SAY, BLOCKSHAPE_BLOCK},
+	{OPCODE_LOOKS_SAYFORSECS, BLOCKSHAPE_BLOCK},
+
+	// watch out for the '_'!
+	{OPCODE_CONTROL_WAIT, BLOCKSHAPE_BLOCK},
+	{OPCODE_CONTROL_WAITUNTIL, BLOCKSHAPE_BLOCK},
+	{OPCODE_CONTROL_REPEATUNTIL, BLOCKSHAPE_WRAP},
+
+	{OPCODE_EVENT_WHENFLAGCLICKED, BLOCKSHAPE_HAT},
+
+	{OPCODE_SENSING_USERNAME, BLOCKSHAPE_REPORTER},
+	{OPCODE_SENSING_TIMER, BLOCKSHAPE_REPORTER},
+	{OPCODE_SENSING_KEYPRESSED, BLOCKSHAPE_REPORTER},
+	{OPCODE_SENSING_KEYOPTIONS, BLOCKSHAPE_MENU},
+	{OPCODE_SENSING_DISTANCETO, BLOCKSHAPE_REPORTER},
+	{OPCODE_SENSING_DISTANCETOMENU, BLOCKSHAPE_MENU},
+
+	{OPCODE_OPERATOR_ADD, BLOCKSHAPE_REPORTER},
+	{OPCODE_OPERATOR_SUBTRACT, BLOCKSHAPE_REPORTER},
+	{OPCODE_OPERATOR_MULTIPLY, BLOCKSHAPE_REPORTER},
+	{OPCODE_OPERATOR_JOIN, BLOCKSHAPE_REPORTER},
+	{OPCODE_OPERATOR_RANDOM, BLOCKSHAPE_REPORTER},
+
+	{OPCODE_DATA_SETVARIABLETO, BLOCKSHAPE_BLOCK},
+};
+
+const static struct {
+	enum BloccOpcode match;
+	enum BloccOpcode target;
+} __menu_associate_lookup[] = {
+	{OPCODE_MOTION_POINTTOWARDS, OPCODE_MOTION_POINTTOWARDS_MENU},
+	{OPCODE_SENSING_DISTANCETO, OPCODE_SENSING_DISTANCETOMENU},
+	{OPCODE_SENSING_KEYPRESSED, OPCODE_SENSING_KEYOPTIONS},
+};
+
 enum BloccOpcode lookup_blocc_opcode(char* opcode_id);
+enum BloccOpcode lookup_blocc_menu_associate(enum BloccOpcode opcode);
+enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode);
+
+// debug
+char* __debug_opcode_lookup(enum BloccOpcode opcode);

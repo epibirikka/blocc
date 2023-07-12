@@ -16,28 +16,31 @@ enum VariableState
 };
 
 struct Variable;
+typedef struct Variable Variable;
 
-typedef struct
+typedef union VariableData
+{
+	char* string_data;
+	long double number_data;
+	int boolean_data;
+	Variable* variable_pointer;
+} VariableData;
+
+struct Variable
 {
 	char* name;
 	enum VariableState state;
-
-	union
-	{
-		char* string_data;
-		long double number_data;
-		int boolean_data;
-		struct Variable* variable_pointer;
-	} data;
-} Variable;
+	VariableData data;
+	long string_length;
+};
 
 Variable* blocc_variable_new(char* name);
 void blocc_variable_set_json(Variable* variable, json_object* node_data);
 void blocc_variable_set_number(Variable* variable, long double number);
 void blocc_variable_set_string(Variable* variable, char* string);
 
-char* blocc_variable_get_string(Variable* variable);
-double blocc_variable_get_number(Variable* variable);
+void blocc_variable_get_string(Variable* variable, char* ret_char, int size);
+long double blocc_variable_get_number(Variable* variable);
 bool blocc_variable_get_boolean(Variable* variable);
 
 #define MAX_LIST_LENGTH 200000
