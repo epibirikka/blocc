@@ -151,7 +151,21 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 	json_object_object_foreach(variables_node, _k, _v) s->variables_size++;
 	json_object_object_foreach(lists_node, _k2, _v2) s->list_size++;
 
-	s->variables = (Variable*)malloc(sizeof(Variable*) * s->variables_size);
+	
+	s->variables = (Variable*)malloc(sizeof(Variable) * s->variables_size);
+
+	// ^^^^^^^^^^^^^^^^
+	// NOTE:
+	// this bug has driven me a little insane, you don't know how many segfaults and scooby doo tracing
+	// this little ASTERISK did?
+	//
+	// besides, still new to c and i thought i know about pointer machinery
+	// not yet, i still have to learn on keeping track of pointers. they're reckless sometimes 
+	// like a car crashing to a wall.
+	//
+	// i thought it was the compiler, the zip library, image importing, but no. IT WAS SOMETHING ELSE
+	//
+	
 	s->lists = (List**)malloc(sizeof(List*) * s->list_size);
 
 	s->__parse_variable_assign_index = 0;
@@ -193,9 +207,14 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 		unsigned char* img_data = NULL;
 		int img_width, img_height, img_channels;
 
+		unsigned long filesize = 1;
+		
+		char* image_file_contents = blocc_read_file_contents(reader->main_zip, costume_filename, &filesize);
+		// char* image_file_contents = malloc(1);
+
 		if (!strcmp(data_format, "svg"))
 		{
-			struct NSVGimage* image = nsvgParse(blocc_read_file_contents(reader->main_zip, costume_filename, NULL), "px", 96);
+			struct NSVGimage* image = nsvgParse(image_file_contents, "px", 96);
 
 			if (image == NULL)
 			{
@@ -225,10 +244,7 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 		{
 
 			// stbi_load_from_memory();
-			unsigned long size;
-			char* image_file_contents = blocc_read_file_contents(reader->main_zip, costume_filename, &size);
-
-			img_data = stbi_load_from_memory((unsigned char*)image_file_contents, size, &img_width, &img_height, &img_channels, 0);
+			img_data = stbi_load_from_memory((unsigned char*)image_file_contents, filesize, &img_width, &img_height, &img_channels, 0);
 
 			free(image_file_contents);
 		}
@@ -265,7 +281,6 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 	}
 
 	printf("initalized sprite %s (variables: %d, costumes: %d, sounds: %d)\n", s->name, s->variables_size + s->list_size, s->costume_size, s->sound_size);
-
 	return s;
 }
 

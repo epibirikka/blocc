@@ -8,6 +8,8 @@
 
 #include "sprite.h"
 
+#define THREAD_LIMIT 2000
+
 typedef struct Project
 {
 	int width;
@@ -25,6 +27,8 @@ typedef struct Project
 	double __interval_update_tick;
 
 	char* username;
+
+	Thread* threads;
 } Project;
 
 void blocc_project_parse(BloccReader* reader, Project* edit_p);

@@ -57,6 +57,28 @@ void blocc_project_set_framerate(Project* project, int fps)
 
 void blocc_project_parse(BloccReader* reader, Project *edit_p)
 {
+	if (reader == NULL)
+	{
+		fprintf(stderr, "reader null\n");
+		return;
+	}
+
+	if (edit_p == NULL)
+	{
+		fprintf(stderr, "edit_p null\n");
+		return;
+	}
+
+	edit_p->threads = malloc(sizeof(Thread) * THREAD_LIMIT);
+
+	for (int i=0; i<THREAD_LIMIT; ++i)
+	{
+		Thread* thread = &edit_p->threads[i];
+
+		thread->origin_stack = TRUE;
+		thread->retired = TRUE;
+	}
+
 	edit_p->failed = TRUE;
 
 	blocc_project_set_framerate(edit_p, 30);
@@ -66,6 +88,7 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 	edit_p->height = 360;
 	edit_p->sprite_size = 0;
 	edit_p->stage = NULL;
+
 
 	if (reader->json_contents == NULL)
 	{
@@ -93,25 +116,14 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 
 	edit_p->sprites = malloc(sizeof(Sprite) * edit_p->sprite_size);
 
+	int sprite_assign_i=0;
+
 	for (int i=0; i<json_object_array_length(targets); ++i)
 	{
 		json_object *sprite_node = json_object_array_get_idx(targets, i);
 		Sprite* n_sprite = sprite_json_parse(edit_p, sprite_node, reader);
-		
-		if (n_sprite->stage)
-		{
-			if (edit_p->stage == NULL)
-			{
-				edit_p->stage = n_sprite;
-			}
-			else
-			{
-				blocc_sprite_free(n_sprite);
-				continue;
-			}
-		}
 
-		edit_p->sprites[i] = n_sprite;
+		edit_p->sprites[sprite_assign_i++] = n_sprite;
 	}
 
 	for (int i=0; i<edit_p->sprite_size; ++i)

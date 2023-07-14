@@ -93,7 +93,7 @@ void blocc_project_render(BloccRenderGL* brgl, Project* project)
 	{
 		Sprite* sprite = project->sprites[i];
 
-		if (sprite == NULL)
+		if (sprite == NULL || sprite->costumes == NULL)
 		{
 			continue;
 		}
