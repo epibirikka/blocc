@@ -112,18 +112,20 @@ int main(int arglength, char** argv)
 		return 1;
 	}
 
-	Project* project = blocc_project_parse(&reader);
+	Project project;
+
+	blocc_project_parse(&reader, &project);
 	blocc_finish_read(&reader);
 
-	if (project == NULL)
+	if (project.failed)
 	{
-		perror(TERM_ERROR("parsing failure"));
+		fprintf(stderr, "%s\n", TERM_ERROR("parsing failure"));
 		return 1;
 	}
 
 	printf("%s[running opengl version %s]%s\n", TERM_MODE("1;33"), glGetString(GL_VERSION),TERM_MODE("0"));
 	
-	blocc_project_init(project);
-	blocc_render_loop(brgl, project);
+	blocc_project_init(&project);
+	blocc_render_loop(brgl, &project);
 
 }

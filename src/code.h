@@ -12,7 +12,7 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 // seems like people depise two structs referring to each other by pointer.
 void blocc_project_update_sprite(Project* project, Sprite* sprite);
 Block* blocc_sprite_get_block_id(Sprite *sprite, char* id);
-void blocc_project_link_variable_reporters(Project* project, Sprite* sprite);
 
 bool blocc_block_is_shape_imperative(Block* block);
 BlockInput* blocc_input_get_name(Block* block, char* name);
+void blocc_project_link_variable_reporters(Project* project, Sprite* sprite);

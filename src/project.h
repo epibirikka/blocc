@@ -12,11 +12,13 @@ typedef struct Project
 {
 	int width;
 	int height;
+	bool failed;
 
 	int sprite_size;
 	double framerate_interval;
 
-	Sprite* sprites;
+	Sprite** sprites;
+	Sprite* stage;
 
 	double __measure_start_time;
 	double __measure_tick_time;
@@ -25,7 +27,10 @@ typedef struct Project
 	char* username;
 } Project;
 
-Project* blocc_project_parse(BloccReader* reader);
+void blocc_project_parse(BloccReader* reader, Project* edit_p);
 void blocc_project_init(Project* project);
 void blocc_project_run_tick(Project* project);
 void blocc_project_set_framerate(Project* project, int fps);
+
+// bool return if a sprite is global (or is stage)
+bool blocc_project_local_variable_id(Project* project, Sprite* sprite, char* id, Variable** ret_variable);

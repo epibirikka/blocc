@@ -81,18 +81,21 @@ void loop_over_variable_types(Sprite* sprite, char* id_name, json_object* variab
 
 		for (int i=0; i<min(json_object_array_length(data), MAX_LIST_LENGTH); ++i)
 		{
-			blocc_variable_set_json(blocc_list_append(list), json_object_array_get_idx(data, i));
+			Variable tmp_var_data = blocc_variable_new("");
+			blocc_variable_set_json(&tmp_var_data, json_object_array_get_idx(data, i));
+			blocc_list_append(list, &tmp_var_data);
 		}
 
-		sprite->lists[sprite->__parse_variable_assign_index] = *list;
+		sprite->lists[sprite->__parse_variable_assign_index] = list;
 	}
 	else
 	{
 		// variable;
-		Variable* var = blocc_variable_new(actual_name);
-		blocc_variable_set_json(var, data);
+		Variable var = blocc_variable_new(actual_name);
+		var.id = id_name;
+		blocc_variable_set_json(&var, data);
 
-		sprite->variables[sprite->__parse_variable_assign_index] = *var;
+		sprite->variables[sprite->__parse_variable_assign_index] = var;
 	}
 
 	sprite->__parse_variable_assign_index++;
@@ -121,7 +124,7 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 	s->blocks_size = 0;
 	s->costume_size = 0;
 	s->sound_size = 0;
-	s->variable_size = 0;
+	s->variables_size = 0;
 	s->list_size = 0;
 
 	if (s->stage)
@@ -145,11 +148,11 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 	// s->variables = malloc(sizeof(s->variable_size) * s->variable_size);
 
 	// at least not all if someone tried to do some json trickery :P
-	json_object_object_foreach(variables_node, _k, _v) s->variable_size++;
+	json_object_object_foreach(variables_node, _k, _v) s->variables_size++;
 	json_object_object_foreach(lists_node, _k2, _v2) s->list_size++;
 
-	s->variables = (Variable*)malloc(sizeof(Variable) * s->variable_size);
-	s->lists = (List*)malloc(sizeof(List) * s->variable_size);
+	s->variables = (Variable*)malloc(sizeof(Variable*) * s->variables_size);
+	s->lists = (List**)malloc(sizeof(List*) * s->list_size);
 
 	s->__parse_variable_assign_index = 0;
 	json_object_object_foreach(variables_node, key, val)
@@ -249,20 +252,52 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, img_width, img_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img_data);
 			glGenerateMipmap(GL_TEXTURE_2D);
 
-			Costume* costume = malloc(sizeof(Costume));
-			costume->name = costume_name;
-			costume->texture_id = texture_id;
-			costume->width = img_width;
-			costume->height = img_height;
+			Costume costume = {};
+			costume.name = costume_name;
+			costume.texture_id = texture_id;
+			costume.width = img_width;
+			costume.height = img_height;
 
-			s->costumes[s->costume_size] = *costume;
-			s->costume_size++;
+			s->costumes[s->costume_size++] = costume;
 
 			stbi_image_free(img_data);
 		}
 	}
 
-	printf("initalized sprite %s (variables: %d, costumes: %d, sounds: %d)\n", s->name, s->variable_size + s->list_size, s->costume_size, s->sound_size);
+	printf("initalized sprite %s (variables: %d, costumes: %d, sounds: %d)\n", s->name, s->variables_size + s->list_size, s->costume_size, s->sound_size);
 
 	return s;
+}
+
+void blocc_sprite_free(Sprite* sprite)
+{
+	if (sprite == NULL)
+		return;
+
+	free(sprite->costumes);
+
+	for (int i=0; i<sprite->blocks_size; ++i)
+	{
+		Block* block = &sprite->blocks[i];
+
+		if (block == NULL)
+		{
+			continue;
+		}
+
+		for (int j=0; i<block->inputs_size; ++j)
+		{
+		}
+
+		free(block->inputs);
+		free(block->fields);
+	}
+
+	free(sprite->blocks);
+
+	// TODO: free list
+	
+	free(sprite->variables);
+
+	free(sprite);
 }

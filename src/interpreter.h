@@ -1,5 +1,6 @@
 #pragma once
 
+#include "bool.h"
 #include "data.h"
 #include "variable.h"
 
@@ -11,13 +12,15 @@ enum BlockInputType
 
 typedef struct Block Block;
 typedef struct BlockInput BlockInput;
+typedef struct ExpressionSequence ExpressionSequence;
 
 struct BlockInput {
 	enum BlockInputType input_type;
 
-	Variable* input_data;
+	Variable input_data;
 	Block* block_ref;
 	json_object* debug;
+	ExpressionSequence* expression;
 };
 
 struct Block {
@@ -35,19 +38,26 @@ struct Block {
 
 	int fields_size;
 	int inputs_size;
+	ExpressionSequence* input_expressions;
 
 	Variable* fields;
 	BlockInput* inputs;
 };
 
 typedef struct {
-	Block* sequence;
+	Block** sequence;
 	int sequence_size;
-} Script;
+} ScriptPath;
 
-typedef struct
+typedef struct {
+	Block* origin_stack[1000];
+	Block* current;
+	bool retired; // reached end of path
+} Thread;
+
+struct ExpressionSequence
 {
-	Block* sequence;
+	Block** sequence;
 	int sequence_size;
-	Variable* current_data;
-} ExpressionSequence;
+	Variable current_data;
+};

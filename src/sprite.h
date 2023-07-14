@@ -61,12 +61,12 @@ typedef struct {
 
 	int costume_size;
 	int sound_size;
-	int variable_size;
+	int variables_size;
 	int list_size;
 	int blocks_size;
 
 	Variable* variables;
-	List* lists;
+	List** lists; // convert to list** to list* for stack heap
 	Costume* costumes;
 	
 	int __parse_variable_assign_index;
@@ -76,3 +76,4 @@ typedef struct {
 
 Block* sprite_block_get_id(Sprite* sprite, char* id);
 Sprite* sprite_json_parse(struct Project* project, struct json_object* sprite_node_point, BloccReader* reader);
+void blocc_sprite_free(Sprite* sprite);

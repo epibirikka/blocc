@@ -13,20 +13,17 @@
 #include <string.h>
 #include <unistd.h>
 
+
+
 BlockInput* blocc_input_get_name(Block* block, char* name)
 {
 	for (int i=0; i<block->inputs_size; ++i)
-		if (!strcmp(name, block->inputs[i].input_data->name))
+		if (!strcmp(name, block->inputs[i].input_data.name))
 			return &block->inputs[i];
 	return NULL;
 }
 
 void blocc_project_update_sprite(Project* project, Sprite* sprite)
-{
-	
-}
-
-void block_tackle_menus(Block* block)
 {
 	
 }
@@ -93,24 +90,24 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 			continue;
 		}
 
-		BlockInput* inp = malloc(sizeof(BlockInput));
-		inp->input_data = blocc_variable_new(input_name);
-		inp->block_ref = NULL;
+		BlockInput inp;
+		inp.input_data = blocc_variable_new(input_name);
+		inp.block_ref = NULL;
 
 		json_object* shadow_static_input = json_object_array_get_idx(input_val, 1);
-		inp->debug = shadow_static_input;
+		inp.debug = shadow_static_input;
 
 		switch (json_object_get_type(shadow_static_input))
 		{
 			case json_type_string:
 			{
-				inp->input_type = BLOCKINPUT_EXPRESSION;
-				blocc_variable_set_string(inp->input_data, (char*)json_object_get_string(shadow_static_input));
+				inp.input_type = BLOCKINPUT_EXPRESSION;
+				blocc_variable_set_string(&inp.input_data, (char*)json_object_get_string(shadow_static_input));
 				break;
 			}
 			case json_type_array:
 			{
-				inp->input_type = BLOCKINPUT_STATIC;
+				inp.input_type = BLOCKINPUT_STATIC;
 				
 
 				int parse_type = json_object_get_int(json_object_array_get_idx(shadow_static_input, 0));
@@ -119,15 +116,15 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 				switch (parse_type)
 				{
 					case 4: // number
-						blocc_variable_set_number(inp->input_data, strtod(parse_data, NULL));
+						blocc_variable_set_number(&inp.input_data, strtod(parse_data, NULL));
 						break;
 					case 10: // string
-						blocc_variable_set_string(inp->input_data, parse_data);
+						blocc_variable_set_string(&inp.input_data, parse_data);
 						break;
 					case 12: // variable
-						inp->input_data->state = VARIABLE_VARIABLEPOINTER_STATE;
-						inp->input_data->data.variable_pointer = NULL;
-						inp->input_data->data.string_data = (char*)json_object_get_string(json_object_array_get_idx(shadow_static_input, 2));
+						inp.input_data.state = VARIABLE_VARIABLEPOINTER_STATE;
+						inp.input_data.variable_pointer = NULL;
+						inp.input_data.data.string_data = (char*)json_object_get_string(json_object_array_get_idx(shadow_static_input, 2));
 						// ^ we haven't finished loading the variables from the project yet
 
 						break;
@@ -140,7 +137,7 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 				break;
 		}
 
-		block->inputs[block_input_index_assign++] = *inp;
+		block->inputs[block_input_index_assign++] = inp;
 	}
 
 	json_object_object_foreach(fields_node, field_name, field_node)
@@ -167,8 +164,9 @@ bool blocc_block_is_shape_imperative(Block* block)
 	return block->shape == BLOCKSHAPE_BLOCK || block->shape == BLOCKSHAPE_WRAP;
 }
 
-void loop_through_input_map(Block* expression, int* order_size, Block** order)
+void loop_through_input_map(Block* expression, int* order_size, Block* order[])
 {
+	// printf("%p %p", order_size, order);
 	(order)[(*order_size)] = expression;
 	(*order_size)++;
 
@@ -192,31 +190,30 @@ ExpressionSequence* blocc_expression_sequence_roadmap(Block* block)
 		return NULL;
 	}
 
-	ExpressionSequence* seq = malloc(sizeof(ExpressionSequence));
-	seq->sequence_size = 0;
-	seq->current_data = blocc_variable_new("");
+	ExpressionSequence* n_seq = malloc(sizeof(ExpressionSequence));
+	n_seq->sequence_size = 0;
+	n_seq->current_data = blocc_variable_new("");
 
 	Block* order[10000];
 	int order_size = 0;
 
-	printf("start %s from %s\n", debug_op(block->opcode), debug_op(block->parent->opcode));
-
 	int i = 0;
 
-	// geeksforgeeks mate
+	// TODO: maybe a non-recursive approach?
 	
-	// TODO: should i implement a non recursive approach? owo
 	loop_through_input_map(block, &order_size, order);
 
-	printf("%d\n", order_size);
+	n_seq->sequence_size = order_size;
+	n_seq->sequence = malloc(sizeof(Block*) * n_seq->sequence_size);
 
-	for (int i=0; i<order_size; ++i)
+	int j = 0;
+	for (int i=order_size-1; i>=0; --i)
 	{
-		printf("%d. %s\n", order_size, debug_op(order[order_size]->opcode));
+		n_seq->sequence[j] = order[i];
+		j++;
 	}
-
 	
-	return seq;
+	return n_seq;
 }
 
 bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_object* sprite_blocks_node)
@@ -242,13 +239,12 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 
 	json_object_object_foreach(sprite_blocks_node, key, val)
 	{
-		Block* n_block = malloc(sizeof(Block));
-		n_block->link_id = key;
+		Block n_block;
+		n_block.link_id = key;
 
-		block_parse(sprite, n_block, val);
-		block_tackle_menus(n_block);
+		block_parse(sprite, &n_block, val);
 
-		sprite->blocks[block_assign_index++] = *n_block;
+		sprite->blocks[block_assign_index++] = n_block;
 	}
 
 	// link blocks
@@ -256,7 +252,7 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 	//
 	// so we can let runners where to start and continue
 	
-	Block* start_blocks[10000]; // i love programming in c
+	Block* start_blocks[15000]; // i love programming in c
 	int start_block_size = 0;
 
 	for (int i=0; i<sprite->blocks_size; ++i)
@@ -274,8 +270,8 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 				continue;
 			}
 
-			char* ref_id = malloc(blockinp->input_data->string_length);
-			blocc_variable_get_string(blockinp->input_data, ref_id, blockinp->input_data->string_length);
+			char* ref_id = malloc(blockinp->input_data.string_length);
+			blocc_variable_get_string(&blockinp->input_data, ref_id, blockinp->input_data.string_length);
 
 			Block* block_ref_id = blocc_sprite_get_block_id(sprite, ref_id);
 			blockinp->block_ref = block_ref_id;
@@ -288,6 +284,8 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 			//
 			// also substack is a BLOCKINPUT_EXPRESSION apparently...
 			
+			free(ref_id);
+
 			if (blockinp->block_ref != NULL && blocc_block_is_shape_imperative(blockinp->block_ref))
 			{
 				start_blocks[start_block_size++] = blockinp->block_ref;
@@ -301,12 +299,39 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 		}
 	}
 
+	
 	for (int i=0; i<sprite->blocks_size; ++i)
 	{
-		blocc_expression_sequence_roadmap(&sprite->blocks[i]);
-	}
+		Block* child_assumed_reporter = &sprite->blocks[i];
 
-	printf("\n");
+		ExpressionSequence* seq = blocc_expression_sequence_roadmap(child_assumed_reporter);
+
+		if (seq == NULL || seq->sequence_size <= 0)
+		{
+			continue;
+		}
+		
+		Block* parent = child_assumed_reporter->parent;
+
+		if (parent == NULL)
+		{
+			continue; // why not
+		}
+
+		for (int j=0; j<parent->inputs_size; ++j)
+		{
+			BlockInput* inp = &parent->inputs[j];
+
+			if (inp == NULL || inp->input_type != BLOCKINPUT_EXPRESSION)
+			{
+				continue;
+			}
+			
+			inp->expression = seq;
+
+			break;
+		}
+	}
 
 	// lets roadmap
 	
@@ -315,11 +340,23 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 		Block* start = start_blocks[i];
 		Block* current = start;
 
+		Block* order[10000];
+		int order_size = 0;
+
 		while (current != NULL)
 		{
-			printf("%s\n", debug_op(current->opcode));
-
+			order[order_size++] = current;
 			current = current->next;
+		}
+
+		ScriptPath path = {.sequence_size=order_size};
+		path.sequence = malloc(sizeof(Block*) * path.sequence_size);
+
+		// thinking about memcpy
+		int j = 0;
+		for (int i=0; i<order_size; ++i)
+		{
+			path.sequence[j++] = order[i];
 		}
 
 		break;
@@ -332,4 +369,38 @@ void blocc_project_link_variable_reporters(Project* project, Sprite* sprite)
 {
 	// we're done with constructing the variables, and our variable-referenced BlockInputs are 
 	// still string ids
+	
+	if (sprite == NULL)
+	{
+		return;
+	}
+
+	for (int i=0; i<sprite->blocks_size; ++i)
+	{
+		Block* block = &sprite->blocks[i];
+
+		if (block == NULL || block->inputs_size <= 0)
+		{
+			continue;
+		}
+
+		for (int j=0; j<block->inputs_size; ++j)
+		{
+			BlockInput* input = &block->inputs[j];
+
+			if (input == NULL || input->input_data.state != VARIABLE_VARIABLEPOINTER_STATE)
+			{
+				continue;
+			}
+
+			blocc_project_local_variable_id(project, sprite, input->input_data.data.string_data, &input->input_data.variable_pointer);
+
+			if (input->input_data.variable_pointer != NULL)
+			{
+				continue;
+			}
+
+			fprintf(stderr, "%s cannnot find variable by id, %s\n", TERM_ERROR("post-construct variable linker"), input->input_data.data.string_data);
+		}
+	}
 }

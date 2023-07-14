@@ -6,11 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-Variable* blocc_variable_new(char* name)
+Variable blocc_variable_new(char* name)
 {
-	Variable* var = malloc(sizeof(Variable));
-	var->state = VARIABLE_EMPTY_STATE;
-	var->name = name;
+	Variable var;
+	var.state = VARIABLE_EMPTY_STATE;
+	var.name = name;
 
 	return var;
 }
@@ -118,7 +118,7 @@ bool blocc_variable_get_boolean(Variable* variable)
 
 Variable* blocc_variable_get_variable(Variable* variable)
 {
-	return (variable != NULL && variable->state == VARIABLE_VARIABLEPOINTER_STATE) ? variable->data.variable_pointer : NULL;
+	return (variable != NULL && variable->state == VARIABLE_VARIABLEPOINTER_STATE) ? variable->variable_pointer : NULL;
 }
 
 void blocc_variable_guess_char_type(char *string, VariableData *ret_variable_data, enum VariableState *ret_variable_state)
@@ -135,21 +135,17 @@ List* blocc_list_new(char* name)
 	return list;
 }
 
-Variable* blocc_list_append(List* list)
+void blocc_list_append(List* list, Variable* new_item)
 {
-	Variable* item_var = blocc_variable_new("");
-
 	if (list->length >= MAX_LIST_LENGTH)
 	{
-		return NULL;
+		return;
 	}
 
-	item_var->state = VARIABLE_NUMBER_STATE;
-	item_var->data.number_data = 0;
+	Variable* uninit_var = &list->values[list->length];
+	uninit_var->state = new_item->state;
+	uninit_var->data = new_item->data;
 
-	list->values[list->length] = item_var;
 	list->length++;
-
-	return item_var;
 }
 

@@ -91,7 +91,7 @@ void blocc_project_render(BloccRenderGL* brgl, Project* project)
 
 	for (int i=0; i<project->sprite_size; ++i)
 	{
-		Sprite* sprite = &project->sprites[i];
+		Sprite* sprite = project->sprites[i];
 
 		if (sprite == NULL)
 		{

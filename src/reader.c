@@ -13,16 +13,21 @@ struct zip_stat get_file_stat(zip_t* zipper, char* name)
 
 char* blocc_read_file_contents(zip_t* zipper, char* name, unsigned long *content_size)
 {
-	// printf("[zipper] reading %s\n", name);
+	printf("[zipper] reading %s\n", name);
+
+	if (zip_name_locate(zipper, name, ZIP_FL_NOCASE) == -1)
+	{
+		return malloc(1);
+	}
 
 	struct zip_stat st = get_file_stat(zipper, name);
 
 	if (st.size <= 0)
 	{
-		return NULL; // ????
+		return malloc(1);
 	}
 
-	char* json_contents = malloc(sizeof(char) * st.size);
+	char* json_contents = (char*)malloc(sizeof(char) * st.size);
 
 	if (content_size != NULL)
 	{
@@ -30,8 +35,10 @@ char* blocc_read_file_contents(zip_t* zipper, char* name, unsigned long *content
 	}
 
 	struct zip_file *file = zip_fopen(zipper, name, 0);
-	zip_fread(file, json_contents, st.size);
+	zip_fread(file, json_contents, sizeof(json_contents));
 	zip_fclose(file);
+
+	printf("%s\n", json_contents);
 
 	return json_contents;
 }

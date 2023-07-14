@@ -1,12 +1,14 @@
 #include "project.h"
 #include "bool.h"
 #include "code.h"
+#include "sprite.h"
 #include <json-c/json_object.h>
 #include <json-c/json_tokener.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#include <string.h>
 #include <time.h>
 
 #include <GLFW/glfw3.h>
@@ -28,7 +30,7 @@ void blocc_project_run_tick(Project* project)
 	{
 		for (int i=0; i<project->sprite_size; ++i)
 		{
-			Sprite* sprite = &project->sprites[i];
+			Sprite* sprite = project->sprites[i];
 
 			if (sprite == NULL)
 			{
@@ -53,47 +55,111 @@ void blocc_project_set_framerate(Project* project, int fps)
 	project->framerate_interval = 1.0 / (float)fps;
 }
 
-Project* blocc_project_parse(BloccReader* reader)
+void blocc_project_parse(BloccReader* reader, Project *edit_p)
 {
-	Project* p = malloc(sizeof(Project));
-	blocc_project_set_framerate(p, 30);
+	edit_p->failed = TRUE;
 
-	p->username = "unknown";
-	p->width = 480;
-	p->height = 360;
-	p->sprite_size = 0;
+	blocc_project_set_framerate(edit_p, 30);
+
+	edit_p->username = "unknown";
+	edit_p->width = 480;
+	edit_p->height = 360;
+	edit_p->sprite_size = 0;
+	edit_p->stage = NULL;
 
 	if (reader->json_contents == NULL)
 	{
 		perror("reader->json_contents null");
-		return NULL;
+		return;
 	}
 
 	struct json_object *parser = json_tokener_parse(reader->json_contents);
 
 	if (parser == NULL)
 	{
-		perror("failed to parse");
-		return NULL;
+		perror("failed to parse json");
+		return;
 	}
 
 	json_object* targets = json_object_object_get(parser, "targets");
 
-	p->sprite_size = json_object_array_length(targets);
+	edit_p->sprite_size = json_object_array_length(targets);
 	
-	if (p->sprite_size <= 0)
+	if (edit_p->sprite_size <= 0)
 	{
 		perror("p->sprite_size none");
-		return NULL;
+		return;
 	}
 
-	p->sprites = malloc(sizeof(Sprite) * p->sprite_size);
+	edit_p->sprites = malloc(sizeof(Sprite) * edit_p->sprite_size);
 
 	for (int i=0; i<json_object_array_length(targets); ++i)
 	{
 		json_object *sprite_node = json_object_array_get_idx(targets, i);
-		p->sprites[i] = *sprite_json_parse(p, sprite_node, reader);
+		Sprite* n_sprite = sprite_json_parse(edit_p, sprite_node, reader);
+		
+		if (n_sprite->stage)
+		{
+			if (edit_p->stage == NULL)
+			{
+				edit_p->stage = n_sprite;
+			}
+			else
+			{
+				blocc_sprite_free(n_sprite);
+				continue;
+			}
+		}
+
+		edit_p->sprites[i] = n_sprite;
 	}
 
-	return p;
+	for (int i=0; i<edit_p->sprite_size; ++i)
+		blocc_project_link_variable_reporters(edit_p, edit_p->sprites[i]);
+
+	edit_p->failed = FALSE;
+}
+
+void local_variable_id()
+{
+}
+
+bool blocc_project_local_variable_id(Project* project, Sprite* sprite, char* id, Variable** ret_variable)
+{
+	if (project == NULL)
+	{
+		fprintf(stderr, "project NULL\n");
+		return FALSE;
+	}
+
+	if (ret_variable == NULL)
+	{
+		fprintf(stderr, "ret_variable NULL\n");
+		return FALSE;
+	}
+
+	for (int i=0; i<project->sprite_size; ++i)
+	{
+		Sprite* sprite = project->sprites[i];
+
+		if (sprite == NULL)
+		{
+			continue;
+		}
+
+		for (int j=0; j<sprite->variables_size; ++j)
+		{
+			Variable* variable = &sprite->variables[j];
+
+			if (variable == NULL || strcmp(variable->id, id))
+			{
+				continue;
+			}
+
+			(*ret_variable) = variable;
+			return sprite->stage;
+		}
+	}
+
+	return FALSE;
 }
