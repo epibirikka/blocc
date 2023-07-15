@@ -4,24 +4,72 @@
 #include "data.h"
 #include "variable.h"
 
+#include <GLFW/glfw3.h>
+
+typedef struct Sprite Sprite;
+
+typedef struct
+{
+	GLFWwindow* window;
+	char* username;
+	double timer;
+} ThreadRelate;
+
 enum BlockInputType
 {
 	BLOCKINPUT_EXPRESSION,
+	BLOCKINPUT_SUBSTACK,
 	BLOCKINPUT_STATIC
 };
 
+typedef struct
+{
+	/* field data (parse time)*/
+
+	// motion_pointtowardsmenu
+	// sensing_distancetomenu
+	enum BloccSpriteType sprite_type;
+
+	// broadcast type blocks
+	int broadcast_index;
+	
+	// sensing_keyoptions
+	char* keyoption;
+
+	// variable type blocks
+	Variable* set_variable;
+	char* set_variable_id;
+	
+	/* behavior data (runtime)*/
+	
+	// control_waitsecs
+	double current_wait_duration;
+	double target_wait_duration;
+
+} BlockData;
+
 typedef struct Block Block;
 typedef struct BlockInput BlockInput;
+typedef struct BlockField BlockField;
 typedef struct ExpressionSequence ExpressionSequence;
+typedef struct ScriptPath ScriptPath;
+
+struct ScriptPath {
+	Block** sequence;
+	int sequence_size;
+	Block* start;
+};
 
 struct BlockInput {
 	enum BlockInputType input_type;
 
 	Variable input_data;
 	Block* block_ref;
+	ScriptPath* path_ref;
 	json_object* debug;
 	ExpressionSequence* expression;
 };
+
 
 struct Block {
 	enum BloccOpcode opcode;
@@ -40,24 +88,26 @@ struct Block {
 	int inputs_size;
 	ExpressionSequence* input_expressions;
 
-	Variable* fields;
 	BlockInput* inputs;
+
+	BlockData specific;
 };
-
-typedef struct {
-	Block** sequence;
-	int sequence_size;
-} ScriptPath;
-
-typedef struct {
-	Block* origin_stack[1000];
-	Block* current;
-	bool retired; // reached end of path
-} Thread;
 
 struct ExpressionSequence
 {
 	Block** sequence;
 	int sequence_size;
-	Variable current_data;
 };
+
+#define THREAD_DEPTH_LIMIT 1000
+
+typedef struct {
+	ScriptPath* origin_stack[THREAD_DEPTH_LIMIT];
+	int origin_stack_index[THREAD_DEPTH_LIMIT];
+	int stack_current;
+	ScriptPath* path;
+	bool retired; // reached end of path
+	long read_index; // most projects wouldn't be able to stand this much blocks, so overkill?
+					 
+	ThreadRelate* relate;
+} Thread;

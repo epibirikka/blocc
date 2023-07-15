@@ -151,6 +151,8 @@ void blocc_render_loop(BloccRenderGL* brgl, Project* project)
 		return;
 	}
 
+	project->thread_relate.window = brgl->main_window;
+
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glfwSwapInterval(0);

@@ -2,6 +2,7 @@
 #include "bool.h"
 #include "data.h"
 #include "interpreter.h"
+#include "sprite.h"
 #include "term.h"
 #include "variable.h"
 #include <json-c/json_object.h>
@@ -13,7 +14,7 @@
 #include <string.h>
 #include <unistd.h>
 
-
+#include "thread.h"
 
 BlockInput* blocc_input_get_name(Block* block, char* name)
 {
@@ -25,14 +26,30 @@ BlockInput* blocc_input_get_name(Block* block, char* name)
 
 void blocc_project_update_sprite(Project* project, Sprite* sprite)
 {
-	
+	for (int t=0; t<THREAD_LIMIT; ++t)
+	{
+		Thread* thread = &sprite->threads[t];
+
+		if (thread == NULL || thread->retired)
+		{
+			continue;
+		}
+
+		blocc_thread_step(sprite, thread);
+	}
 }
+
+void tackle_menus(Block* block, char* field_name, Variable* tmp_field1, Variable* tmp_field2);
 
 void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 {
 	// uhhhhh
 	block->opcode = lookup_blocc_opcode((char*)json_object_get_string(json_object_object_get(block_json_node, "opcode")));
 	block->shape = lookup_blocc_shape(block->opcode);
+
+	block->specific.set_variable_id = NULL;
+	block->specific.keyoption = NULL;
+	block->specific.broadcast_index = -1;
 
 	json_object* next_node = json_object_object_get(block_json_node, "next");
 	json_object* parent_node = json_object_object_get(block_json_node, "parent");
@@ -71,7 +88,6 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 	block->fields_size = json_object_object_length(fields_node);
 
 	block->inputs = malloc(sizeof(BlockInput) * block->inputs_size);
-	block->fields = malloc(sizeof(Variable) * block->fields_size);
 
 	// run block -> eval input with binary tree
 	
@@ -142,7 +158,26 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 
 	json_object_object_foreach(fields_node, field_name, field_node)
 	{
-		// printf("%s %s\n", field_name, json_object_to_json_string(field_node));
+		if (json_object_get_type(field_node) != json_type_array)
+		{
+			continue;
+		}
+
+		if (json_object_array_length(field_node) != 2)
+		{
+			continue;
+		}
+
+		// printf("%s - field %s %s\n", debug_op(block->opcode), field_name, json_object_to_json_string(field_node));
+
+		Variable fields[2];
+		fields[0].state = VARIABLE_EMPTY_STATE;
+		fields[1].state = VARIABLE_EMPTY_STATE;
+
+		blocc_variable_set_json(&fields[0], json_object_array_get_idx(field_node, 0));
+		blocc_variable_set_json(&fields[1], json_object_array_get_idx(field_node, 1));
+		
+		tackle_menus(block, field_name, &fields[0], &fields[1]);
 	}
 
 	// might wanna consider arg length
@@ -192,7 +227,6 @@ ExpressionSequence* blocc_expression_sequence_roadmap(Block* block)
 
 	ExpressionSequence* n_seq = malloc(sizeof(ExpressionSequence));
 	n_seq->sequence_size = 0;
-	n_seq->current_data = blocc_variable_new("");
 
 	Block* order[10000];
 	int order_size = 0;
@@ -270,7 +304,7 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 				continue;
 			}
 
-			char* ref_id = malloc(blockinp->input_data.string_length);
+			char* ref_id = malloc(blockinp->input_data.string_length + 1);
 			blocc_variable_get_string(&blockinp->input_data, ref_id, blockinp->input_data.string_length);
 
 			Block* block_ref_id = blocc_sprite_get_block_id(sprite, ref_id);
@@ -293,7 +327,7 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 		}
 
 		// to "interpret" block by block to roadmap
-		if ((block->shape == BLOCKSHAPE_HAT || block->shape == BLOCKSHAPE_WRAP) && block->next != NULL)
+		if (block->shape == BLOCKSHAPE_HAT && block->next != NULL)
 		{
 			start_blocks[start_block_size++] = block->next;
 		}
@@ -335,6 +369,9 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 
 	// lets roadmap
 	
+	sprite->paths_size = start_block_size;
+	sprite->paths = malloc(sizeof(ScriptPath) * sprite->paths_size);
+
 	for (int i=0; i<start_block_size; ++i)
 	{
 		Block* start = start_blocks[i];
@@ -349,17 +386,45 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 			current = current->next;
 		}
 
+		Block* parent = start->parent;
+
 		ScriptPath path = {.sequence_size=order_size};
+		path.start = parent;
 		path.sequence = malloc(sizeof(Block*) * path.sequence_size);
 
 		// thinking about memcpy
 		int j = 0;
 		for (int i=0; i<order_size; ++i)
-		{
 			path.sequence[j++] = order[i];
+
+		if (parent != NULL)
+		{
+			for (int j=0; j<parent->inputs_size; ++j)
+			{
+				BlockInput* inp = &parent->inputs[j];
+
+				// BLOCKINPUT_EXPRESSION? imperative is an expression?
+				// hackeryz
+				if (inp == NULL || inp->input_type != BLOCKINPUT_EXPRESSION || inp->expression != NULL)
+					continue;
+
+				inp->input_type = BLOCKINPUT_SUBSTACK;
+				inp->path_ref = &path;
+			}
 		}
 
-		break;
+		sprite->paths[i] = path;
+
+#ifdef DEV_DEBUG
+		// DEBUG
+
+		printf("%spath %p: %s\n",  TERM_MODE("1"), &sprite->paths[i], TERM_MODE("0"));
+
+		for (int j=0; j<sprite->paths[i].sequence_size; ++j)
+		{
+			printf("- %p %s\n", sprite->paths[i].sequence[j], debug_op(sprite->paths[i].sequence[j]->opcode));
+		}
+#endif
 	}
 
 	return TRUE;
@@ -379,7 +444,7 @@ void blocc_project_link_variable_reporters(Project* project, Sprite* sprite)
 	{
 		Block* block = &sprite->blocks[i];
 
-		if (block == NULL || block->inputs_size <= 0)
+		if (block == NULL)
 		{
 			continue;
 		}
@@ -393,7 +458,7 @@ void blocc_project_link_variable_reporters(Project* project, Sprite* sprite)
 				continue;
 			}
 
-			blocc_project_local_variable_id(project, sprite, input->input_data.data.string_data, &input->input_data.variable_pointer);
+			blocc_project_local_variable_id(project, sprite, blocc_variable_get_string_anyway(&input->input_data, FALSE), &input->input_data.variable_pointer);
 
 			if (input->input_data.variable_pointer != NULL)
 			{
@@ -402,5 +467,36 @@ void blocc_project_link_variable_reporters(Project* project, Sprite* sprite)
 
 			fprintf(stderr, "%s cannnot find variable by id, %s\n", TERM_ERROR("post-construct variable linker"), input->input_data.data.string_data);
 		}
+
+		if (block->specific.set_variable_id != NULL)
+		{
+			blocc_project_local_variable_id(project, sprite, block->specific.set_variable_id, &block->specific.set_variable);
+		}
+	}
+}
+
+void tackle_menus(Block* block, char* field_name, Variable* tmp_field1, Variable* tmp_field2)
+{
+	if (block == NULL)
+		return;
+
+	BlockData* d = &block->specific;
+
+	if (!strcmp(field_name, "KEY_OPTION") && tmp_field1->state == VARIABLE_STRING_STATE)
+	{
+		free(d->keyoption);
+		d->keyoption = malloc(tmp_field1->string_length + 1);
+		blocc_variable_get_string(tmp_field1, d->keyoption, tmp_field1->string_length+1);
+	}
+	else
+	{
+		d->keyoption = malloc(1);
+		d->keyoption[0] = '\0';
+	}
+
+	if (!strcmp(field_name, "VARIABLE") && tmp_field2->state == VARIABLE_STRING_STATE)
+	{
+		d->set_variable_id = malloc(tmp_field2->string_length + 1);
+		blocc_variable_get_string(tmp_field2, d->set_variable_id, tmp_field2->string_length+1);
 	}
 }

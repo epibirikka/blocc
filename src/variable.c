@@ -38,6 +38,7 @@ void blocc_variable_set_json(Variable* variable, json_object* node_data)
 			{
 				variable->state = VARIABLE_STRING_STATE;
 				variable->data.string_data = str;
+				variable->string_length = strlen(str);
 			}
 
 			break;
@@ -72,6 +73,18 @@ void blocc_variable_set_string(Variable* variable, char* string)
 	variable->string_length = strlen(string);
 	variable->state = variable->string_length <= 0 ? VARIABLE_EMPTY_STATE : VARIABLE_STRING_STATE;
 	variable->data.string_data = string;
+}
+
+void blocc_variable_set_boolean(Variable* variable, bool val)
+{
+	variable->state = VARIABLE_BOOLEAN_STATE;
+	variable->data.boolean_data = val;
+}
+
+// INTERNAL
+char* blocc_variable_get_string_anyway(Variable* variable, bool state_dependent)
+{
+	return (!state_dependent || variable->state == VARIABLE_STRING_STATE) ? variable->data.string_data: NULL;
 }
 
 void blocc_variable_get_string(Variable* variable, char* ret_char, int size)

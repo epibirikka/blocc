@@ -7,6 +7,9 @@
 // but the tradeoff would be performance instead of comparing strings slow with strcmp();
 // this is tedious
 
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
 enum BloccShape
 {
 	BLOCKSHAPE_UNDEFINED, // impossible
@@ -139,9 +142,68 @@ const static struct {
 	{OPCODE_SENSING_KEYPRESSED, OPCODE_SENSING_KEYOPTIONS},
 };
 
+const static struct {
+
+} __field_associate_lookup[] = {};
+
 enum BloccOpcode lookup_blocc_opcode(char* opcode_id);
 enum BloccOpcode lookup_blocc_menu_associate(enum BloccOpcode opcode);
 enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode);
 
 // debug
 char* debug_op(enum BloccOpcode opcode);
+
+// specific block categories
+
+enum BloccSpriteType {
+	SPRITETYPE_MOUSE,
+	SPRITETYPE_SPRITE
+};
+
+// glfw
+
+const static struct {
+	int glfw_key;
+	char* match_option;
+} __glfw_key_associate_look[] = {
+	{GLFW_KEY_0, "0"},
+	{GLFW_KEY_1, "1"},
+	{GLFW_KEY_2, "2"},
+	{GLFW_KEY_3, "3"},
+	{GLFW_KEY_4, "4"},
+	{GLFW_KEY_5, "5"},
+	{GLFW_KEY_6, "6"},
+	{GLFW_KEY_7, "7"},
+	{GLFW_KEY_8, "8"},
+	{GLFW_KEY_9, "9"},
+	{GLFW_KEY_SPACE, "space"},
+	{GLFW_KEY_A, "a"},
+	{GLFW_KEY_B, "b"},
+	{GLFW_KEY_C, "c"},
+	{GLFW_KEY_D, "d"},
+	{GLFW_KEY_E, "e"},
+	{GLFW_KEY_F, "f"},
+	{GLFW_KEY_G, "g"},
+	{GLFW_KEY_H, "h"},
+	{GLFW_KEY_I, "i"},
+	{GLFW_KEY_J, "j"},
+	{GLFW_KEY_K, "k"},
+	{GLFW_KEY_L, "l"},
+	{GLFW_KEY_M, "m"},
+	{GLFW_KEY_N, "n"},
+	{GLFW_KEY_O, "o"},
+	{GLFW_KEY_P, "p"},
+	{GLFW_KEY_Q, "q"},
+	{GLFW_KEY_R, "r"},
+	{GLFW_KEY_S, "s"},
+	{GLFW_KEY_T, "t"},
+	{GLFW_KEY_U, "u"},
+	{GLFW_KEY_V, "v"},
+	{GLFW_KEY_W, "w"},
+	{GLFW_KEY_X, "x"},
+	{GLFW_KEY_Y, "y"},
+	{GLFW_KEY_Z, "z"},
+	{GLFW_KEY_ENTER, "enter"},
+};
+
+int lookup_glfw_key_from_block(char* keyoption);

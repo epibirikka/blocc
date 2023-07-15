@@ -23,9 +23,9 @@ compile:
 	$(COMPILER) -c src/glad.c -o "build/glad.o" $(SOURCE_COMPILE_ARGS)
 
 	$(COMPILER) -c src/main.c -o "build/main.o" $(SOURCE_COMPILE_ARGS)
-	$(COMPILER) -c src/interpreter.c -o "build/interpreter.o" $(SOURCE_COMPILE_ARGS)
 	$(COMPILER) -c src/data.c -o "build/data.o" $(SOURCE_COMPILE_ARGS)
 	$(COMPILER) -c src/project.c -o "build/project.o" $(SOURCE_COMPILE_ARGS)
+	$(COMPILER) -c src/thread.c -o "build/thread.o" $(SOURCE_COMPILE_ARGS)
 	$(COMPILER) -c src/code.c -o "build/code.o" $(SOURCE_COMPILE_ARGS)
 	$(COMPILER) -c src/reader.c -o "build/reader.o" $(SOURCE_COMPILE_ARGS)
 	$(COMPILER) -c src/sprite.c -o "build/sprite.o" $(SOURCE_COMPILE_ARGS)

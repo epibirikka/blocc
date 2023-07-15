@@ -1,6 +1,8 @@
 #include "project.h"
 #include "bool.h"
 #include "code.h"
+#include "data.h"
+#include "interpreter.h"
 #include "sprite.h"
 #include <json-c/json_object.h>
 #include <json-c/json_tokener.h>
@@ -15,19 +17,53 @@
 
 void blocc_project_init(Project* project)
 {
+	if (project == NULL)
+		return;
+
 	project->__measure_start_time = glfwGetTime();
 	project->__measure_tick_time = project->__measure_start_time;
 	project->__interval_update_tick = 0;
+
+	for (int i=0; i<project->sprite_size; ++i)
+	{
+		Sprite* sprite = project->sprites[i];
+
+		if (sprite == NULL)
+			continue;
+
+		for (int j=0; j<sprite->paths_size; ++j)
+		{
+			ScriptPath* path = &sprite->paths[j];
+
+			if (path == NULL || path->start == NULL || path->sequence_size <= 0)
+			{
+				continue;
+			}
+
+			if (path->start->opcode != OPCODE_EVENT_WHENFLAGCLICKED)
+			{
+				continue;
+			}
+			
+			// printf("%p %s\n", path->start, debug_op(path->start->opcode));
+			blocc_sprite_thread_start(sprite, path);
+		}
+	}
 }
 
 void blocc_project_run_tick(Project* project)
 {
+	if (project == NULL)
+		return;
+
 	double current_time = glfwGetTime();
 	double project_current_time = current_time - project->__measure_start_time;
 	double delta_time = current_time - project->__measure_tick_time;
 
 	if (project->__interval_update_tick <= 0)
 	{
+		project->thread_relate.timer = current_time;
+
 		for (int i=0; i<project->sprite_size; ++i)
 		{
 			Sprite* sprite = project->sprites[i];
@@ -69,26 +105,17 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 		return;
 	}
 
-	edit_p->threads = malloc(sizeof(Thread) * THREAD_LIMIT);
-
-	for (int i=0; i<THREAD_LIMIT; ++i)
-	{
-		Thread* thread = &edit_p->threads[i];
-
-		thread->origin_stack = TRUE;
-		thread->retired = TRUE;
-	}
-
 	edit_p->failed = TRUE;
 
 	blocc_project_set_framerate(edit_p, 30);
 
-	edit_p->username = "unknown";
+	edit_p->username = "bloccuser";
 	edit_p->width = 480;
 	edit_p->height = 360;
 	edit_p->sprite_size = 0;
 	edit_p->stage = NULL;
 
+	edit_p->thread_relate.username = edit_p->username;
 
 	if (reader->json_contents == NULL)
 	{
@@ -124,6 +151,11 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 		Sprite* n_sprite = sprite_json_parse(edit_p, sprite_node, reader);
 
 		edit_p->sprites[sprite_assign_i++] = n_sprite;
+
+		if (edit_p->stage == NULL && n_sprite->stage)
+		{
+			edit_p->stage = n_sprite;
+		}
 	}
 
 	for (int i=0; i<edit_p->sprite_size; ++i)
@@ -132,8 +164,27 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 	edit_p->failed = FALSE;
 }
 
-void local_variable_id()
+Variable* local_variable_id(Sprite* sprite, char* id)
 {
+	if (sprite == NULL)
+	{
+		fprintf(stderr, "local_variable_id -> sprite: null\n");
+		return NULL;
+	}
+
+	for (int j=0; j<sprite->variables_size; ++j)
+	{
+		Variable* variable = &sprite->variables[j];
+
+		if (variable == NULL || strcmp(variable->id, id))
+		{
+			continue;
+		}
+
+		return variable;
+	}
+
+	return NULL;
 }
 
 bool blocc_project_local_variable_id(Project* project, Sprite* sprite, char* id, Variable** ret_variable)
@@ -150,27 +201,16 @@ bool blocc_project_local_variable_id(Project* project, Sprite* sprite, char* id,
 		return FALSE;
 	}
 
-	for (int i=0; i<project->sprite_size; ++i)
+	// TODO: might consider stage, sprite == project->stage
+	
+	if ( ((*ret_variable) = local_variable_id(project->stage, id)) != NULL )
 	{
-		Sprite* sprite = project->sprites[i];
+		return TRUE;
+	}
 
-		if (sprite == NULL)
-		{
-			continue;
-		}
-
-		for (int j=0; j<sprite->variables_size; ++j)
-		{
-			Variable* variable = &sprite->variables[j];
-
-			if (variable == NULL || strcmp(variable->id, id))
-			{
-				continue;
-			}
-
-			(*ret_variable) = variable;
-			return sprite->stage;
-		}
+	if ( ((*ret_variable) = local_variable_id(sprite, id)) != NULL )
+	{
+		return FALSE;
 	}
 
 	return FALSE;

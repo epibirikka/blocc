@@ -11,7 +11,7 @@
 
 #include "glad/glad.h"
 
-struct Project;
+typedef struct Project Project;
 
 enum SpriteRotationStyle {
 	ROTATE_ALL_AROUND,
@@ -37,7 +37,11 @@ typedef struct
 	GLuint texture_id;
 } Costume;
 
-typedef struct {
+#define THREAD_LIMIT 2000
+
+typedef struct Sprite Sprite;
+
+struct Sprite {
 	// general info
 	bool failed;
 
@@ -64,6 +68,7 @@ typedef struct {
 	int variables_size;
 	int list_size;
 	int blocks_size;
+	int paths_size;
 
 	Variable* variables;
 	List** lists; // convert to list** to list* for stack heap
@@ -71,9 +76,13 @@ typedef struct {
 	
 	int __parse_variable_assign_index;
 
+	Thread* threads;
 	Block* blocks;
-} Sprite;
+	ScriptPath* paths;
+};
 
 Block* sprite_block_get_id(Sprite* sprite, char* id);
-Sprite* sprite_json_parse(struct Project* project, struct json_object* sprite_node_point, BloccReader* reader);
+Sprite* sprite_json_parse(Project* project, struct json_object* sprite_node_point, BloccReader* reader);
 void blocc_sprite_free(Sprite* sprite);
+
+Thread* blocc_sprite_thread_start(Sprite* sprite, ScriptPath* path);

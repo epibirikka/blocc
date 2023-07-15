@@ -8,6 +8,7 @@
 #include "sprite.h"
 #include "misc.h"
 #include "variable.h"
+#include "thread.h"
 #include <json-c/json_object.h>
 
 #include <json-c/json_types.h>
@@ -126,6 +127,7 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 	s->sound_size = 0;
 	s->variables_size = 0;
 	s->list_size = 0;
+	s->paths_size = 0;
 
 	if (s->stage)
 	{
@@ -280,8 +282,45 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 		}
 	}
 
+	s->threads = malloc(sizeof(Thread) * THREAD_LIMIT);
+
+	for (int i=0; i<THREAD_LIMIT; ++i)
+		blocc_thread_init(&s->threads[i], &project->thread_relate);
+
 	printf("initalized sprite %s (variables: %d, costumes: %d, sounds: %d)\n", s->name, s->variables_size + s->list_size, s->costume_size, s->sound_size);
 	return s;
+}
+
+Thread* blocc_sprite_thread_start(Sprite* sprite, ScriptPath* path)
+{
+	if (sprite == NULL)
+		return NULL;
+
+	if (path == NULL)
+		return NULL;
+
+	if (path->sequence == NULL || path->sequence_size <= 0)
+	{
+		fprintf(stderr, "path->sequence_size = 0\n");
+		return NULL;
+	}
+
+	for (int i=0; i<THREAD_LIMIT; ++i)
+	{
+		Thread* thread = &sprite->threads[i];
+
+		if (!thread->retired)
+			continue;
+
+		thread->retired = FALSE;
+		thread->path = path;
+		thread->read_index = 0;
+
+		return thread;
+	}
+
+	fprintf(stderr, "all threads in sprite %s are active and full\n", sprite->name);
+	return NULL;
 }
 
 void blocc_sprite_free(Sprite* sprite)
@@ -290,6 +329,7 @@ void blocc_sprite_free(Sprite* sprite)
 		return;
 
 	free(sprite->costumes);
+	free(sprite->paths);
 
 	for (int i=0; i<sprite->blocks_size; ++i)
 	{
@@ -305,7 +345,6 @@ void blocc_sprite_free(Sprite* sprite)
 		}
 
 		free(block->inputs);
-		free(block->fields);
 	}
 
 	free(sprite->blocks);

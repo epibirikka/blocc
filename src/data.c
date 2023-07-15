@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <GLFW/glfw3.h>
+
 // cope
 #define LOOKUP_CODE(lookup_table, statement, ret_do_code) \
 	for (int i=0; i<=sizeof(lookup_table)/sizeof(lookup_table[0]); ++i) \
@@ -48,8 +50,19 @@ enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode)
 		__shape_lookup[i].target
 	)
 
-	fprintf(stderr, "%s as: %s\n (impossible to define)", TERM_ERROR("no shape associate"), __opcode_lookup[opcode].match_string);
+	fprintf(stderr, "%s as: %s (impossible to define)\n", TERM_ERROR("no shape associate"), __opcode_lookup[opcode].match_string);
 	return BLOCKSHAPE_UNDEFINED;
+}
+
+int lookup_glfw_key_from_block(char* keyoption)
+{
+	LOOKUP_CODE(
+		__glfw_key_associate_look,
+		!strcmp(__glfw_key_associate_look[i].match_option, keyoption),
+		__glfw_key_associate_look[i].glfw_key
+	)
+
+	return GLFW_KEY_UNKNOWN;
 }
 
 char* debug_op(enum BloccOpcode opcode)

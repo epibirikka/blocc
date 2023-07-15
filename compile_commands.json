@@ -7,6 +7,8 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/glad.o",
       "src/glad.c"
@@ -23,6 +25,8 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/main.o",
       "src/main.c"
@@ -39,6 +43,44 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
+      "-o",
+      "build/interpreter.o",
+      "src/interpreter.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/interpreter.c",
+    "output": "/home/erika/projects/blocc/build/interpreter.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Iinclude/",
+      "-Isrc/",
+      "-D",
+      "PORT_UNIX=1",
+      "-g",
+      "-O0",
+      "-o",
+      "build/data.o",
+      "src/data.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/data.c",
+    "output": "/home/erika/projects/blocc/build/data.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Iinclude/",
+      "-Isrc/",
+      "-D",
+      "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/project.o",
       "src/project.c"
@@ -55,6 +97,26 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
+      "-o",
+      "build/code.o",
+      "src/code.c"
+    ],
+    "directory": "/home/erika/projects/blocc",
+    "file": "/home/erika/projects/blocc/src/code.c",
+    "output": "/home/erika/projects/blocc/build/code.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/clang",
+      "-c",
+      "-Iinclude/",
+      "-Isrc/",
+      "-D",
+      "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/reader.o",
       "src/reader.c"
@@ -71,6 +133,8 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/sprite.o",
       "src/sprite.c"
@@ -87,6 +151,8 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/shader.o",
       "src/shader.c"
@@ -103,6 +169,8 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/render.o",
       "src/render.c"
@@ -119,6 +187,8 @@
       "-Isrc/",
       "-D",
       "PORT_UNIX=1",
+      "-g",
+      "-O0",
       "-o",
       "build/variable.o",
       "src/variable.c"
