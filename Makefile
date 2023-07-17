@@ -42,3 +42,5 @@ run:
 	./build/main testme.sb3
 gdb:
 	@ gdb --args build/main testme.sb3
+clean:
+	rm build/*

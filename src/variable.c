@@ -11,6 +11,8 @@ Variable blocc_variable_new(char* name)
 	Variable var;
 	var.state = VARIABLE_EMPTY_STATE;
 	var.name = name;
+	var.string_length = 0;
+	var.string_data = NULL;
 
 	return var;
 }
@@ -37,7 +39,7 @@ void blocc_variable_set_json(Variable* variable, json_object* node_data)
 			else
 			{
 				variable->state = VARIABLE_STRING_STATE;
-				variable->data.string_data = str;
+				blocc_variable_set_string(variable, str);
 				variable->string_length = strlen(str);
 			}
 
@@ -72,7 +74,28 @@ void blocc_variable_set_string(Variable* variable, char* string)
 {
 	variable->string_length = strlen(string);
 	variable->state = variable->string_length <= 0 ? VARIABLE_EMPTY_STATE : VARIABLE_STRING_STATE;
-	variable->data.string_data = string;
+
+	if (variable->string_data != NULL)
+	{
+		free(variable->string_data);
+	}
+
+	variable->string_data = malloc(sizeof(char) * (variable->string_length + 1));
+	strncpy(variable->string_data, string, variable->string_length);
+
+	// variable->string_data = string;
+	// suck that
+}
+
+void blocc_variable_copy_data(Variable* source_var, Variable* dest_var)
+{
+	if (source_var->string_data == NULL)
+		source_var->string_data = NULL;
+	else
+		blocc_variable_set_string(dest_var, source_var->string_data);
+
+	dest_var->state = source_var->state;
+	dest_var->data = source_var->data;
 }
 
 void blocc_variable_set_boolean(Variable* variable, bool val)
@@ -84,10 +107,15 @@ void blocc_variable_set_boolean(Variable* variable, bool val)
 // INTERNAL
 char* blocc_variable_get_string_anyway(Variable* variable, bool state_dependent)
 {
-	return (!state_dependent || variable->state == VARIABLE_STRING_STATE) ? variable->data.string_data: NULL;
+	return (!state_dependent || variable->state == VARIABLE_STRING_STATE) ? variable->string_data: NULL;
 }
 
-void blocc_variable_get_string(Variable* variable, char* ret_char, int size)
+long blocc_variable_recommend_size(Variable* variable)
+{
+	return variable->state == VARIABLE_STRING_STATE ? variable->string_length : 100;
+}
+
+void blocc_variable_get_string(Variable* variable, char* ret_char, long size)
 {
 	switch (variable->state)
 	{
@@ -101,11 +129,34 @@ void blocc_variable_get_string(Variable* variable, char* ret_char, int size)
 			break;
 		}
 		case VARIABLE_STRING_STATE:
-			strncpy(ret_char, variable->data.string_data, size);
+			strncpy(ret_char, variable->string_data, size);
 			break;
 		case VARIABLE_BOOLEAN_STATE:
 			snprintf(ret_char, size, "%s", variable->data.boolean_data ? "true" : "false");
 			break;
+		case VARIABLE_VARIABLEPOINTER_STATE:
+		{
+			Variable* var_ref = variable->variable_pointer;
+
+			if (var_ref == NULL)
+			{
+				snprintf(ret_char, size, "(null variable)");
+				break;
+			}
+
+			long l_size = blocc_variable_recommend_size(variable);
+			unsigned char* get = malloc(sizeof(char) * l_size);
+			memset(get, 0, l_size * sizeof(char));
+
+			blocc_variable_get_string(var_ref, (char*)get, l_size); // depth???
+			snprintf(ret_char, size, "%s\0", get);
+			printf("get pointer data: %s\n", ret_char);
+
+			free(get);
+			break;
+		}
+		case VARIABLE_EMPTY_STATE:
+			snprintf(ret_char, size, "(empty)");
 		default:
 			snprintf(ret_char, size, "");
 	}

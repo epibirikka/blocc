@@ -108,6 +108,7 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 
 		BlockInput inp;
 		inp.input_data = blocc_variable_new(input_name);
+		inp.exp_data = blocc_variable_new("exp");
 		inp.block_ref = NULL;
 
 		json_object* shadow_static_input = json_object_array_get_idx(input_val, 1);
@@ -124,7 +125,6 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 			case json_type_array:
 			{
 				inp.input_type = BLOCKINPUT_STATIC;
-				
 
 				int parse_type = json_object_get_int(json_object_array_get_idx(shadow_static_input, 0));
 				char* parse_data = (char *)json_object_get_string(json_object_array_get_idx(shadow_static_input, 1));
@@ -138,15 +138,21 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 						blocc_variable_set_string(&inp.input_data, parse_data);
 						break;
 					case 12: // variable
+						blocc_variable_set_string(&inp.input_data, (char*)json_object_get_string(json_object_array_get_idx(shadow_static_input, 2)));
+						// ^ we haven't finished loading the variables from the project yet
+
 						inp.input_data.state = VARIABLE_VARIABLEPOINTER_STATE;
 						inp.input_data.variable_pointer = NULL;
-						inp.input_data.data.string_data = (char*)json_object_get_string(json_object_array_get_idx(shadow_static_input, 2));
-						// ^ we haven't finished loading the variables from the project yet
 
 						break;
 					default:
 						break;
 				}
+
+				// inp.exp_data = inp.input_data;
+				// inp.exp_data.name = "exp";
+				
+				blocc_variable_copy_data(&inp.input_data, &inp.exp_data);
 				break;
 			}
 			default:
@@ -199,9 +205,17 @@ bool blocc_block_is_shape_imperative(Block* block)
 	return block->shape == BLOCKSHAPE_BLOCK || block->shape == BLOCKSHAPE_WRAP;
 }
 
-void loop_through_input_map(Block* expression, int* order_size, Block* order[])
+void loop_through_input_map(BlockInput* parent_input, Block* expression, int* order_size, Block* order[])
 {
-	// printf("%p %p", order_size, order);
+	if (expression == NULL)
+	{
+		// unknown block reference!!
+		return;
+	}
+
+	expression->parent_input = parent_input;
+
+	// printf("order: %p %p", order_size, order);
 	(order)[(*order_size)] = expression;
 	(*order_size)++;
 
@@ -214,7 +228,7 @@ void loop_through_input_map(Block* expression, int* order_size, Block* order[])
 			continue;
 		}
 
-		loop_through_input_map(blockinp->block_ref, order_size, order);
+		loop_through_input_map(blockinp, blockinp->block_ref, order_size, order);
 	}
 }
 
@@ -235,7 +249,7 @@ ExpressionSequence* blocc_expression_sequence_roadmap(Block* block)
 
 	// TODO: maybe a non-recursive approach?
 	
-	loop_through_input_map(block, &order_size, order);
+	loop_through_input_map(NULL, block, &order_size, order);
 
 	n_seq->sequence_size = order_size;
 	n_seq->sequence = malloc(sizeof(Block*) * n_seq->sequence_size);
@@ -304,11 +318,16 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 				continue;
 			}
 
-			char* ref_id = malloc(blockinp->input_data.string_length + 1);
+			char* ref_id = malloc(sizeof(char) * (blockinp->input_data.string_length + 1));
 			blocc_variable_get_string(&blockinp->input_data, ref_id, blockinp->input_data.string_length);
 
 			Block* block_ref_id = blocc_sprite_get_block_id(sprite, ref_id);
 			blockinp->block_ref = block_ref_id;
+
+			if (block_ref_id == NULL)
+			{
+				fprintf(stderr, "%s attempted ref_id: %s\n", TERM_ERROR("unknown block reference!"), ref_id);
+			}
 
 			// substack first block -> a substack (branching)
 			//
@@ -460,12 +479,14 @@ void blocc_project_link_variable_reporters(Project* project, Sprite* sprite)
 
 			blocc_project_local_variable_id(project, sprite, blocc_variable_get_string_anyway(&input->input_data, FALSE), &input->input_data.variable_pointer);
 
+			input->exp_data.variable_pointer = input->input_data.variable_pointer;
+
 			if (input->input_data.variable_pointer != NULL)
 			{
 				continue;
 			}
 
-			fprintf(stderr, "%s cannnot find variable by id, %s\n", TERM_ERROR("post-construct variable linker"), input->input_data.data.string_data);
+			// fprintf(stderr, "%s cannnot find variable by id, %s\n", TERM_ERROR("post-construct variable linker"), input->input_data.data.string_data);
 		}
 
 		if (block->specific.set_variable_id != NULL)

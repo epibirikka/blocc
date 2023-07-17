@@ -33,6 +33,7 @@ enum BloccOpcode {
 	OPCODE_CONTROL_WAIT,
 	OPCODE_CONTROL_WAITUNTIL,
 	OPCODE_CONTROL_REPEATUNTIL,
+	OPCODE_CONTROL_FOREVER,
 
 	OPCODE_EVENT_WHENFLAGCLICKED,
 
@@ -78,6 +79,8 @@ const static struct {
 	{OPCODE_CONTROL_WAIT, "control_wait"},
 	{OPCODE_CONTROL_WAITUNTIL, "control_wait_until"},
 	{OPCODE_CONTROL_REPEATUNTIL, "control_repeat_until"},
+
+	{OPCODE_CONTROL_FOREVER, "control_forever"},
 
 	{OPCODE_EVENT_WHENFLAGCLICKED, "event_whenflagclicked"},
 
@@ -152,6 +155,7 @@ enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode);
 
 // debug
 char* debug_op(enum BloccOpcode opcode);
+void debug_char(unsigned char* a);
 
 // specific block categories
 

@@ -69,3 +69,4 @@ char* debug_op(enum BloccOpcode opcode)
 {
 	return __opcode_lookup[opcode].match_string;
 }
+

@@ -64,6 +64,7 @@ struct BlockInput {
 	enum BlockInputType input_type;
 
 	Variable input_data;
+	Variable exp_data; // thread.c start_expression
 	Block* block_ref;
 	ScriptPath* path_ref;
 	json_object* debug;
@@ -89,6 +90,7 @@ struct Block {
 	ExpressionSequence* input_expressions;
 
 	BlockInput* inputs;
+	BlockInput* parent_input; // input's parent as input
 
 	BlockData specific;
 };
