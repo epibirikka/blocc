@@ -1,4 +1,5 @@
 #include "code.h"
+#include <math.h>
 #define STB_IMAGE_IMPLEMENTATION
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
@@ -36,6 +37,35 @@ Block* sprite_block_get_id(Sprite* sprite, char* id)
 	}
 
 	return NULL;
+}
+
+const double RADIANS_FORMULA = 180.0f / M_PI;
+const double DEGREES_FORMULA = M_PI / 180.0f;
+
+void blocc_sprite_set_position(Sprite* sprite, double nx, double ny)
+{
+	// fencing?
+	sprite->x = nx;
+	sprite->y = ny;
+}
+
+void blocc_sprite_set_direction(Sprite* sprite, double direction)
+{
+	if (sprite == NULL)
+		return;
+
+	double translated = fmod(direction + 90, 360) - (direction > 180 ? 360 : 0);
+	sprite->direction = translated;
+}
+
+void blocc_sprite_set_radians(Sprite* sprite, double radians)
+{
+	blocc_sprite_set_direction(sprite, radians * RADIANS_FORMULA);
+}
+
+double blocc_sprite_get_radians(Sprite* sprite)
+{
+	return sprite->direction * DEGREES_FORMULA;
 }
 
 enum VariableState blocc_json_variable_data_state(json_object* variable_value)
@@ -288,6 +318,9 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 		blocc_thread_init(&s->threads[i], &project->thread_relate);
 
 	printf("initalized sprite %s (variables: %d, costumes: %d, sounds: %d)\n", s->name, s->variables_size + s->list_size, s->costume_size, s->sound_size);
+
+	blocc_sprite_set_radians(s, M_PI);
+
 	return s;
 }
 

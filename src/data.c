@@ -70,3 +70,12 @@ char* debug_op(enum BloccOpcode opcode)
 	return __opcode_lookup[opcode].match_string;
 }
 
+void debug_char(unsigned char* a, long size)
+{
+	printf("debug_char - ");
+
+	for (int i=0; i<size; ++i)
+		printf("%d ", a[i]);
+
+	printf("\n");
+}

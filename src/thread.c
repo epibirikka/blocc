@@ -1,3 +1,5 @@
+#include "thread.h"
+
 #include "interpreter.h"
 
 #include "data.h"
@@ -12,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void start_expression(Thread* thread, ExpressionSequence* expression, Variable* return_data);
+void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expression, Variable* return_data);
 
 void blocc_thread_init(Thread* thread, ThreadRelate* relate)
 {
@@ -46,7 +48,7 @@ BlockInput* get_input(Block* block, int index)
 }
 
 void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool *can_faststep);
-void thread_release(Thread* thread, bool *can_faststep);
+void thread_release(Sprite* sprite, Thread* thread, bool *can_faststep);
 
 void blocc_thread_step(Sprite* sprite, Thread* thread)
 {
@@ -61,7 +63,7 @@ void blocc_thread_step(Sprite* sprite, Thread* thread)
 		{
 			if (thread->stack_current > 0)
 			{
-				thread_release(thread, &faststep);
+				thread_release(sprite, thread, &faststep);
 
 				if (thread->path == NULL || thread->read_index >= thread->path->sequence_size)
 				{
@@ -102,7 +104,7 @@ void thread_jump(Thread* thread, ScriptPath* path)
 	thread->stack_current++;
 }
 
-void thread_release(Thread* thread, bool* can_faststep)
+void thread_release(Sprite* sprite, Thread* thread, bool* can_faststep)
 {
 	if (thread->stack_current <= 0)
 	{
@@ -135,8 +137,8 @@ void thread_release(Thread* thread, bool* can_faststep)
 
 				if (condition_exp == NULL || condition_exp->input_type != BLOCKINPUT_EXPRESSION || expression == NULL) break;
 
-				Variable var = blocc_variable_new("");
-				start_expression(thread, expression, &var);
+				Variable var;
+				start_expression(sprite, thread, expression, &var);
 				start_over = !blocc_variable_get_boolean(&var);
 
 				if (start_over)
@@ -159,6 +161,14 @@ void thread_release(Thread* thread, bool* can_faststep)
 	thread->read_index = thread->origin_stack_index[thread->stack_current] + 1;
 }
 
+void blockfunc_say(Sprite* sprite, Thread* thread, Block* block);
+
+// blockfunc_wait = (true = good to go), (false = keep waiting)
+bool blockfunc_wait(Sprite* sprite, Thread* thread, Block* block, int wait_input_index, double delta);
+void blockfunc_spriteposition(ThreadRelate* relate, BlockData* data, double* ret_pos_x, double* ret_pos_y, bool* ret_has_sprite);
+
+double blockfunc_arithmetic(Block* block);
+
 void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_faststep)
 {
 	if (thread == NULL)
@@ -166,65 +176,146 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 
 	if (block == NULL)
 		return;
+
+	if (can_faststep == NULL)
+		return;
 	
 	// begin the list...
 
 	// if (thread->stack_current == 0)
-		// printf("realtime: %.3fs path: %p depth: %d | %s\n", thread->relate->timer, thread->path, thread->stack_current, debug_op(block->opcode));
+	// printf("realtime: %.3fs path: %p depth: %d | %s\n", thread->relate->timer, thread->path, thread->stack_current, debug_op(block->opcode));
 
+	BlockData* d = &block->specific;
+	
 	switch (block->opcode)
 	{
+		case OPCODE_MOTION_MOVESTEPS:
+		{
+			BlockInput* steps_inp = get_input(block, 0);
+
+			if (steps_inp == NULL) break;
+
+			double step_units = 0;
+
+			switch (steps_inp->input_type)
+			{
+				case BLOCKINPUT_EXPRESSION:
+				{
+					Variable tmp;
+					start_expression(sprite, thread, steps_inp->expression, &tmp);
+
+					step_units = blocc_variable_get_number(&tmp);
+					break;
+				}
+				case BLOCKINPUT_STATIC:
+				{
+					step_units = blocc_variable_get_number(&steps_inp->input_data);
+					break;
+				}
+				default: break;
+			}
+
+			double direction_radians = blocc_sprite_get_radians(sprite);
+			blocc_sprite_set_position(sprite, sprite->x + (cos(direction_radians) * step_units), sprite->y + (sin(direction_radians) * step_units));
+			printf("dir: %.3f - %.3f %3f\n", sprite->direction, sprite->x, sprite->y);
+
+			break;
+		}
+		case OPCODE_MOTION_POINTTOWARDS:
+		{
+			
+			double to_pos_x, to_pos_y;
+			bool sprite_defined;
+
+			blockfunc_spriteposition(thread->relate, d, &to_pos_x, &to_pos_y, &sprite_defined);
+
+			if (!sprite_defined)
+			{
+				blocc_sprite_set_direction(sprite, 90);
+				break;
+			}
+
+			double direction = (M_PI * 0.5) - atan2((sprite->y - to_pos_y), (sprite->x - to_pos_x));
+			blocc_sprite_set_radians(sprite, direction);
+
+			break;
+		}
+		case OPCODE_MOTION_POINTINDIRECTION:
+		{
+			BlockInput* direction_inp = get_input(block, 0);
+			if (direction_inp == NULL) break;
+
+			switch (direction_inp->input_type)
+			{
+				case BLOCKINPUT_EXPRESSION:
+				{
+					Variable tmp;
+					start_expression(sprite, thread, direction_inp->expression, &tmp);
+					blocc_sprite_set_direction(sprite, blocc_variable_get_number(&tmp));
+					break;
+				}
+				case BLOCKINPUT_STATIC:
+				{
+					blocc_sprite_set_direction(sprite, blocc_variable_get_number(&direction_inp->input_data));
+					break;
+				}
+				default: break;
+			}
+
+			break;
+		}
 		case OPCODE_LOOKS_SAY:
 		{
-			// printf("say\n");
+			blockfunc_say(sprite, thread, block);
 			break;
 		}
 		case OPCODE_LOOKS_SAYFORSECS:
 		{
 			// name confusion
 
-			BlockData* d = &block->specific;
-
-			BlockInput* message_exp = get_input(block, 0);
-			if (message_exp == NULL) break;
-
-			// look at this mess, could we get even more concise?
-			if (message_exp->input_type == BLOCKINPUT_STATIC)
-			{
-				printf("%s[%s]%s -> %s%s%s\n", TERM_MODE("1"), sprite->name, TERM_MODE("0"), TERM_MODE("2"), blocc_variable_get_string_anyway(&message_exp->input_data, FALSE), TERM_MODE("0"));
-			}
-			else if (message_exp->input_type == BLOCKINPUT_EXPRESSION && message_exp->expression != NULL)
-			{
-				Variable tmp_say_exp = blocc_variable_new("");
-				start_expression(thread, message_exp->expression, &tmp_say_exp);
-				
-				if (tmp_say_exp.string_length > 0)
-				{
-					long tmp_recommend = blocc_variable_recommend_size(&tmp_say_exp);
-					char* tmp_char = malloc(sizeof(char) * tmp_say_exp.string_length+1);
-
-					blocc_variable_get_string(&tmp_say_exp, tmp_char, tmp_recommend);
-
-					printf("%s[%s]%s -> %s%s%s\n", TERM_MODE("1"), sprite->name, TERM_MODE("0"), TERM_MODE("2"), tmp_char, TERM_MODE("0"));
-					free(tmp_char);
-				}
-			}
-
-			BlockInput* duration_exp = get_input(block, 1);
-			if (duration_exp == NULL) break;
+			if (block->specific.wait_reactivate)
+				blockfunc_say(sprite, thread, block);
 
 			break;
+			if (blockfunc_wait(sprite, thread, block, 1, thread->relate->delta))
+			{
+				break;
+			}
+			else
+			{
+				(*can_faststep) = FALSE;
+				return;
+			}
 		}
 		case OPCODE_CONTROL_WAITUNTIL:
 		{
-			exit(69);
-			break;
+			BlockInput* condition_inp = get_input(block, 0);
+			if (condition_inp == NULL) break;
+
+			Variable result;
+			start_expression(sprite, thread, condition_inp->expression, &result);
+
+			if (blocc_variable_get_boolean(&result))
+			{
+				break;
+			}
+			else
+			{
+				(*can_faststep) = FALSE;
+				return;
+			}
 		}
 		case OPCODE_CONTROL_REPEATUNTIL:
 		{
 			BlockInput* substack_inp = get_input(block, 1);
 
-			if (substack_inp == NULL || substack_inp->input_type != BLOCKINPUT_SUBSTACK) break;
+			if (substack_inp == NULL) break;
+
+			if (substack_inp->input_type != BLOCKINPUT_SUBSTACK)
+			{
+				printf("opcode_control_repeatuntil not a substack????\n");
+				break;
+			};
 
 			thread_jump(thread, substack_inp->path_ref);
 			return;
@@ -241,7 +332,6 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 		case OPCODE_DATA_SETVARIABLETO:
 		{
 			BlockInput* assign_inp = get_input(block, 0);
-			BlockData* d = &block->specific;
 			
 			if (assign_inp == NULL) break;
 			if (d->set_variable == NULL) break;
@@ -249,7 +339,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 			switch (assign_inp->input_type)
 			{
 				case BLOCKINPUT_EXPRESSION:
-					start_expression(thread, assign_inp->expression, d->set_variable);
+					start_expression(sprite, thread, assign_inp->expression, d->set_variable);
 					break;
 				case BLOCKINPUT_STATIC:
 					blocc_variable_copy_data(&assign_inp->input_data, d->set_variable);
@@ -271,12 +361,15 @@ bool number_is_floored(long double num)
 	return fmodl(num, 1) == 0;
 }
 
-void start_expression(Thread* thread, ExpressionSequence* expression, Variable* return_data)
+void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expression, Variable* return_data)
 {
 	if (thread == NULL)
 		return;
 
 	if (expression == NULL)
+		return;
+
+	if (sprite == NULL)
 		return;
 
 	if (return_data == NULL)
@@ -289,7 +382,7 @@ void start_expression(Thread* thread, ExpressionSequence* expression, Variable* 
 
 	for (int i=0; i<expression->sequence_size; ++i)
 	{
-		printf("current expression: %i = %s\n", i, debug_op(expression->sequence[i]->opcode));
+		// printf("current expression: %i = %s\n", i, debug_op(expression->sequence[i]->opcode));
 
 		Block* block = expression->sequence[i];
 		Block* lastblock = i <= 0 ? NULL : expression->sequence[i-1];
@@ -302,6 +395,27 @@ void start_expression(Thread* thread, ExpressionSequence* expression, Variable* 
 			case OPCODE_SENSING_USERNAME:
 			{
 				blocc_variable_set_string(assign_input_data, thread->relate->username);
+				break;
+			}
+			case OPCODE_SENSING_DISTANCETO:
+			{
+				double thing_x = 0;
+				double thing_y = 0;
+				bool sprite_defined = FALSE;
+
+				blockfunc_spriteposition(thread->relate, &block->specific, &thing_x, &thing_y, &sprite_defined);
+
+				if (!sprite_defined)
+				{
+					blocc_variable_set_number(assign_input_data, 10000.0f);
+					break;
+				}
+
+				
+				long double distance = fabsl(sqrtl(powl((thing_x - sprite->x), 2) + powl((thing_y - sprite->y), 2)));
+				printf("distance: %Lf\n", distance);
+				blocc_variable_set_number(assign_input_data, distance);
+				
 				break;
 			}
 			case OPCODE_SENSING_KEYOPTIONS:
@@ -321,22 +435,25 @@ void start_expression(Thread* thread, ExpressionSequence* expression, Variable* 
 					break;
 				}
 
-				int glfw_key = lookup_glfw_key_from_block(blocc_variable_get_string_anyway(return_data, FALSE));
-				int keystate = glfwGetKey(relate->window, glfw_key);
+				BlockInput* options_inp = get_input(block, 0);
+				if (options_inp == NULL) break;
 
-				blocc_variable_set_boolean(assign_input_data, keystate);
+				char tmp_keyoption[100] = {0};
+				blocc_variable_get_string(&options_inp->exp_data, (char*)(&tmp_keyoption), 100);
+
+				int glfw_key = lookup_glfw_key_from_block((char*)(&tmp_keyoption));
+				int keystate = glfwGetKey(relate->window, glfw_key);
+				blocc_variable_set_boolean(assign_input_data, keystate == GLFW_PRESS);
 
 				break;
 			}
+			case OPCODE_OPERATOR_MODULO:
+			case OPCODE_OPERATOR_DIVIDE:
+			case OPCODE_OPERATOR_MULTIPLY:
+			case OPCODE_OPERATOR_SUBTRACT:
 			case OPCODE_OPERATOR_ADD:
 			{
-				BlockInput* first_inp = get_input(block, 0);
-				BlockInput* second_inp = get_input(block, 1);
-
-				if (first_inp == NULL) break;
-				if (second_inp == NULL) break;
-
-				blocc_variable_set_number(assign_input_data, blocc_variable_get_number(&first_inp->exp_data) + blocc_variable_get_number(&second_inp->exp_data));
+				blocc_variable_set_number(assign_input_data, blockfunc_arithmetic(block));
 				break;
 			}
 			case OPCODE_OPERATOR_RANDOM:
@@ -371,30 +488,33 @@ void start_expression(Thread* thread, ExpressionSequence* expression, Variable* 
 				if (first_inp == NULL) break;
 				if (second_inp == NULL) break;
 
-				char* inp_strings[2];
-				char* join_out;
+				long first_recommended_size = blocc_variable_recommend_size(&first_inp->exp_data);
+				long second_recommended_size = blocc_variable_recommend_size(&second_inp->exp_data);
 
-				for (int i=0; i<2; ++i)
+
+				long total_size = (first_recommended_size + second_recommended_size + 1);
+
+				if (total_size <= 0)
 				{
-					Variable* var = &(i == 0 ? first_inp : second_inp)->exp_data;
-					long size = blocc_variable_recommend_size(var);
-
-					inp_strings[i] = malloc(sizeof(char) * size);
-					blocc_variable_get_string(var, inp_strings[i], size);
-
-					printf("inp_string[%d]: %s\n", i, inp_strings[i]);
-
+					blocc_variable_set_string(assign_input_data, "");
+					break;
 				}
 
-				join_out = malloc(sizeof(char) * (strlen(inp_strings[0]) + strlen(inp_strings[1]) + 1));
-				// join_out[join_out_size-1] = '\0';
-				sprintf(join_out, "%s%s\0", inp_strings[0], inp_strings[1]);
+				char* out_join = malloc(sizeof(char) * total_size);
+				memset(out_join, 0, total_size);
 
-				blocc_variable_set_string(assign_input_data, join_out);
+				char* second_inp_exp = malloc(sizeof(char) * (second_recommended_size + 1));
+				memset(second_inp_exp, 0, second_recommended_size + 1);
+				
+				blocc_variable_get_string(&first_inp->exp_data, out_join, first_recommended_size+1);
+				blocc_variable_get_string(&second_inp->exp_data, second_inp_exp, second_recommended_size+1);
 
-				for (int i=0; i<2; ++i)
-					free(inp_strings[i]);
-				free(join_out);
+				strncat(out_join, second_inp_exp, total_size - 1);
+
+				blocc_variable_set_string(assign_input_data, out_join);
+
+				free(out_join);
+				free(second_inp_exp);
 
 				break;
 			}
@@ -402,4 +522,118 @@ void start_expression(Thread* thread, ExpressionSequence* expression, Variable* 
 			default: break;
 		}
 	}
+}
+
+/* shared block code right here... */
+
+void blockfunc_say(Sprite* sprite, Thread* thread, Block* block)
+{
+	BlockInput* message_exp = get_input(block, 0);
+	if (message_exp == NULL) return;
+
+	// look at this mess, could we get even more concise?
+	if (message_exp->input_type == BLOCKINPUT_STATIC)
+	{
+		printf("%s[%s]%s -> %s%s%s\n", TERM_MODE("1"), sprite->name, TERM_MODE("0"), TERM_MODE("2"), blocc_variable_get_string_anyway(&message_exp->input_data, FALSE), TERM_MODE("0"));
+	}
+	else if (message_exp->input_type == BLOCKINPUT_EXPRESSION && message_exp->expression != NULL)
+	{
+		Variable tmp_say_exp = blocc_variable_new("");
+		start_expression(sprite, thread, message_exp->expression, &tmp_say_exp);
+		
+		if (tmp_say_exp.string_length > 0)
+		{
+			long tmp_recommend = blocc_variable_recommend_size(&tmp_say_exp);
+			char* tmp_char = malloc(sizeof(char) * (tmp_recommend+1));
+
+			blocc_variable_get_string(&tmp_say_exp, tmp_char, tmp_recommend);
+
+			printf("%s[%s]%s -> %s%s%s\n", TERM_MODE("1"), sprite->name, TERM_MODE("0"), TERM_MODE("2"), tmp_char, TERM_MODE("0"));
+
+			free(tmp_char);
+		}
+	}
+}
+
+bool blockfunc_wait(Sprite* sprite, Thread* thread, Block* block, int wait_input_index, double delta)
+{
+	BlockData* d = &block->specific;
+
+	BlockInput* duration_inp = get_input(block, wait_input_index);
+	if (duration_inp == NULL) return TRUE;
+	if (d == NULL) return TRUE;
+
+	if (d->wait_reactivate)
+	{
+		Variable duration_exp;
+
+		if (duration_inp->input_type == BLOCKINPUT_STATIC)
+			blocc_variable_copy_data(&duration_inp->input_data, &duration_exp);
+		else
+			start_expression(sprite, thread, duration_inp->expression, &duration_exp);
+
+		d->wait_target = blocc_variable_get_number(&duration_exp);
+
+		d->wait_current = 0;
+		d->wait_reactivate = FALSE;
+	}
+	else
+	{
+		if (d->wait_current >= d->wait_target)
+		{
+			d->wait_reactivate = TRUE;
+			return TRUE;
+		}
+		else
+		{
+			// printf("wait - %.3lf %.3lf\n", d->wait_current, d->wait_target);
+			d->wait_current += delta;
+		}
+	}
+
+	return FALSE;
+}
+
+void blockfunc_spriteposition(ThreadRelate* relate, BlockData* data, double* ret_pos_x, double* ret_pos_y, bool* ret_has_sprite)
+{
+	bool sprite_defined = FALSE;
+
+	switch (data->sprite_type)
+	{
+		case SPRITETYPE_MOUSE:
+		{
+			(*ret_pos_x) = relate->project_mouse_x;
+			(*ret_pos_y) = relate->project_mouse_y;
+
+			sprite_defined = TRUE;
+			break;
+		}
+	}
+
+	(*ret_has_sprite) = sprite_defined;
+}
+
+double blockfunc_arithmetic(Block* block)
+{
+	if (block == NULL)
+		return 0;
+
+	BlockInput* first_inp = get_input(block, 0);
+	BlockInput* second_inp = get_input(block, 1);
+
+	if (first_inp == NULL) return 0;
+	if (second_inp == NULL) return 0;
+
+	switch (block->opcode)
+	{
+		case OPCODE_OPERATOR_ADD:
+			return blocc_variable_get_number(&first_inp->exp_data) + blocc_variable_get_number(&second_inp->exp_data);
+		case OPCODE_OPERATOR_SUBTRACT:
+			return blocc_variable_get_number(&first_inp->exp_data) - blocc_variable_get_number(&second_inp->exp_data);
+		case OPCODE_OPERATOR_MULTIPLY:
+			return blocc_variable_get_number(&first_inp->exp_data) * blocc_variable_get_number(&second_inp->exp_data);
+		default: break;
+	}
+
+	return 0;
 }

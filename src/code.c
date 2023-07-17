@@ -186,7 +186,18 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 		tackle_menus(block, field_name, &fields[0], &fields[1]);
 	}
 
-	// might wanna consider arg length
+	// might wanna consider arg length for inputs and fields
+	// but oh well
+	
+	switch (block->opcode)
+	{
+		case OPCODE_MOTION_GLIDESECSTOXY:
+		case OPCODE_LOOKS_SAYFORSECS:
+		case OPCODE_CONTROL_WAIT:
+			block->specific.wait_reactivate = TRUE;
+			break;
+		default:break;
+	}
 }
 
 Block* blocc_sprite_get_block_id(Sprite *sprite, char *id)
@@ -342,6 +353,7 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 			if (blockinp->block_ref != NULL && blocc_block_is_shape_imperative(blockinp->block_ref))
 			{
 				start_blocks[start_block_size++] = blockinp->block_ref;
+				blockinp->input_type = BLOCKINPUT_SUBSTACK;
 			}
 		}
 
@@ -424,10 +436,13 @@ bool blocc_project_sprite_parse_code(Project* project, Sprite* sprite, json_obje
 
 				// BLOCKINPUT_EXPRESSION? imperative is an expression?
 				// hackeryz
-				if (inp == NULL || inp->input_type != BLOCKINPUT_EXPRESSION || inp->expression != NULL)
+
+				if (inp == NULL)
 					continue;
 
-				inp->input_type = BLOCKINPUT_SUBSTACK;
+				if (inp->input_type != BLOCKINPUT_SUBSTACK)
+					continue;
+
 				inp->path_ref = &path;
 			}
 		}
@@ -502,6 +517,28 @@ void tackle_menus(Block* block, char* field_name, Variable* tmp_field1, Variable
 		return;
 
 	BlockData* d = &block->specific;
+
+	if (!strcmp(field_name, "TOWARDS") && tmp_field1->state == VARIABLE_STRING_STATE)
+	{
+		Block* parent = block->parent;
+
+		if (parent == NULL)
+			return;
+
+		BlockData* pd = &parent->specific;
+
+		char towards_mode[10] = {0};
+		blocc_variable_get_string(tmp_field1, (char*)&towards_mode, 10);
+
+		if (!strcmp(towards_mode, "_mouse_"))
+		{
+			pd->sprite_type = SPRITETYPE_MOUSE;
+		}
+		else
+		{
+			pd->sprite_type = SPRITETYPE_SPRITE;
+		}
+	}
 
 	if (!strcmp(field_name, "KEY_OPTION") && tmp_field1->state == VARIABLE_STRING_STATE)
 	{

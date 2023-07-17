@@ -85,4 +85,9 @@ Block* sprite_block_get_id(Sprite* sprite, char* id);
 Sprite* sprite_json_parse(Project* project, struct json_object* sprite_node_point, BloccReader* reader);
 void blocc_sprite_free(Sprite* sprite);
 
+void blocc_sprite_set_position(Sprite* sprite, double nx, double ny);
+void blocc_sprite_set_direction(Sprite* sprite, double direction);
+void blocc_sprite_set_radians(Sprite* sprite, double radians);
+double blocc_sprite_get_radians(Sprite* sprite);
+
 Thread* blocc_sprite_thread_start(Sprite* sprite, ScriptPath* path);

@@ -26,6 +26,7 @@ typedef struct Project
 	double __interval_update_tick;
 
 	ThreadRelate thread_relate; // for lazily no forward declarations of course
+	double delta;
 
 	char* username;
 } Project;
@@ -34,6 +35,7 @@ void blocc_project_parse(BloccReader* reader, Project* edit_p);
 void blocc_project_init(Project* project);
 void blocc_project_run_tick(Project* project);
 void blocc_project_set_framerate(Project* project, int fps);
+void blocc_project_calculate_project_mouse(Project* project, GLFWwindow* window, double mouse_left, double mouse_top, double* ret_project_x, double* ret_project_y);
 
 // bool return if a sprite is global (or is stage)
 bool blocc_project_local_variable_id(Project* project, Sprite* sprite, char* id, Variable** ret_variable);

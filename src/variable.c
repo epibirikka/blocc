@@ -80,7 +80,9 @@ void blocc_variable_set_string(Variable* variable, char* string)
 		free(variable->string_data);
 	}
 
-	variable->string_data = malloc(sizeof(char) * (variable->string_length + 1));
+	variable->string_data = malloc(sizeof(char) * (variable->string_length+1));
+	memset(variable->string_data, 0, variable->string_length+1);
+
 	strncpy(variable->string_data, string, variable->string_length);
 
 	// variable->string_data = string;
@@ -117,6 +119,11 @@ long blocc_variable_recommend_size(Variable* variable)
 
 void blocc_variable_get_string(Variable* variable, char* ret_char, long size)
 {
+	if (ret_char == NULL)
+		return;
+
+	memset(ret_char, 0, size);
+
 	switch (variable->state)
 	{
 		case VARIABLE_NUMBER_STATE:
@@ -129,7 +136,7 @@ void blocc_variable_get_string(Variable* variable, char* ret_char, long size)
 			break;
 		}
 		case VARIABLE_STRING_STATE:
-			strncpy(ret_char, variable->string_data, size);
+			strncat(ret_char, variable->string_data, size);
 			break;
 		case VARIABLE_BOOLEAN_STATE:
 			snprintf(ret_char, size, "%s", variable->data.boolean_data ? "true" : "false");
@@ -149,8 +156,7 @@ void blocc_variable_get_string(Variable* variable, char* ret_char, long size)
 			memset(get, 0, l_size * sizeof(char));
 
 			blocc_variable_get_string(var_ref, (char*)get, l_size); // depth???
-			snprintf(ret_char, size, "%s\0", get);
-			printf("get pointer data: %s\n", ret_char);
+			snprintf(ret_char, size, "%s", get);
 
 			free(get);
 			break;
@@ -170,6 +176,15 @@ long double blocc_variable_get_number(Variable* variable)
 			return variable->data.number_data;
 		case VARIABLE_BOOLEAN_STATE:
 			return (long double)variable->data.boolean_data;
+		case VARIABLE_STRING_STATE:
+			if (variable->string_data == NULL || variable->string_length <= 0)
+				return 0;
+
+			long double ret = 0;
+
+			sscanf(variable->string_data, "%Lf", &ret);
+
+			return ret;
 		default:
 			return 0;
 	}
@@ -188,7 +203,6 @@ Variable* blocc_variable_get_variable(Variable* variable)
 void blocc_variable_guess_char_type(char *string, VariableData *ret_variable_data, enum VariableState *ret_variable_state)
 {
 }
-
 
 List* blocc_list_new(char* name)
 {

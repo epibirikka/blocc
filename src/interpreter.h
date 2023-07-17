@@ -13,6 +13,10 @@ typedef struct
 	GLFWwindow* window;
 	char* username;
 	double timer;
+	double delta;
+
+	double project_mouse_x;
+	double project_mouse_y;
 } ThreadRelate;
 
 enum BlockInputType
@@ -43,8 +47,9 @@ typedef struct
 	/* behavior data (runtime)*/
 	
 	// control_waitsecs
-	double current_wait_duration;
-	double target_wait_duration;
+	double wait_current;
+	double wait_target;
+	bool wait_reactivate;
 
 } BlockData;
 

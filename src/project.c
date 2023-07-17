@@ -62,7 +62,15 @@ void blocc_project_run_tick(Project* project)
 
 	if (project->__interval_update_tick <= 0)
 	{
+		// thread relate stuff
+		
 		project->thread_relate.timer = current_time;
+		project->thread_relate.delta = (delta_time) / project->framerate_interval;
+
+		double mouse_xpos, mouse_ypos;
+		glfwGetCursorPos(project->thread_relate.window, &mouse_xpos, &mouse_ypos);
+
+		blocc_project_calculate_project_mouse(project, project->thread_relate.window, mouse_xpos, mouse_ypos, &project->thread_relate.project_mouse_x, &project->thread_relate.project_mouse_y);
 
 		for (int i=0; i<project->sprite_size; ++i)
 		{
@@ -86,6 +94,26 @@ void blocc_project_run_tick(Project* project)
 	project->__measure_tick_time = current_time;
 }
 
+void blocc_project_calculate_project_mouse(Project* project, GLFWwindow* window, double mouse_left, double mouse_top, double* ret_project_x, double* ret_project_y)
+{
+	if (project == NULL)
+		return;
+	if (window == NULL)
+		return;
+
+	int window_width, window_height;
+	glfwGetWindowSize(window, &window_width, &window_height);
+
+	double rel_x = (mouse_left - ((double)window_width * 0.5));
+	double rel_y = (mouse_top - ((double)window_height * 0.5));
+
+	double res_x = (rel_x / (double)window_width) * project->width;
+	double res_y = (rel_y / (double)window_height) * project->height;
+
+	(*ret_project_x) = res_x;
+	(*ret_project_y) = res_y;
+}
+
 void blocc_project_set_framerate(Project* project, int fps)
 {
 	project->framerate_interval = 1.0 / (float)fps;
@@ -107,7 +135,7 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 
 	edit_p->failed = TRUE;
 
-	blocc_project_set_framerate(edit_p, 30);
+	blocc_project_set_framerate(edit_p, 1);
 
 	edit_p->username = "bloccuser";
 	edit_p->width = 480;

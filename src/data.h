@@ -47,9 +47,11 @@ enum BloccOpcode {
 	OPCODE_OPERATOR_ADD,
 	OPCODE_OPERATOR_SUBTRACT,
 	OPCODE_OPERATOR_MULTIPLY,
+	OPCODE_OPERATOR_DIVIDE,
 
 	OPCODE_OPERATOR_JOIN,
 	OPCODE_OPERATOR_RANDOM,
+	OPCODE_OPERATOR_MODULO,
 
 	OPCODE_DATA_SETVARIABLETO,
 
@@ -94,8 +96,11 @@ const static struct {
 	{OPCODE_OPERATOR_ADD, "operator_add"},
 	{OPCODE_OPERATOR_SUBTRACT, "operator_subtract"},
 	{OPCODE_OPERATOR_MULTIPLY, "operator_multiply"},
+	{OPCODE_OPERATOR_DIVIDE, "operator_divide"},
+
 	{OPCODE_OPERATOR_JOIN, "operator_join"},
 	{OPCODE_OPERATOR_RANDOM, "operator_random"},
+	{OPCODE_OPERATOR_MODULO, "operator_modulo"},
 
 	{OPCODE_DATA_SETVARIABLETO, "data_setvariableto"},
 };
@@ -155,7 +160,7 @@ enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode);
 
 // debug
 char* debug_op(enum BloccOpcode opcode);
-void debug_char(unsigned char* a);
+void debug_char(unsigned char* a, long size);
 
 // specific block categories
 
