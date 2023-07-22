@@ -135,7 +135,7 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 
 	edit_p->failed = TRUE;
 
-	blocc_project_set_framerate(edit_p, 1);
+	blocc_project_set_framerate(edit_p, 30);
 
 	edit_p->username = "bloccuser";
 	edit_p->width = 480;

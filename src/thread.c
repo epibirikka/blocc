@@ -215,8 +215,15 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 				default: break;
 			}
 
-			double direction_radians = blocc_sprite_get_radians(sprite);
+			// step_units *= .05;
+			step_units = 5;
+
+			double direction_radians = (M_PI * 0.5) - blocc_sprite_get_radians(sprite);
+
 			blocc_sprite_set_position(sprite, sprite->x + (cos(direction_radians) * step_units), sprite->y + (sin(direction_radians) * step_units));
+
+			// y position decides to curve itself to the voids
+			
 			printf("dir: %.3f - %.3f %3f\n", sprite->direction, sprite->x, sprite->y);
 
 			break;
@@ -231,11 +238,11 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 
 			if (!sprite_defined)
 			{
-				blocc_sprite_set_direction(sprite, 90);
+				blocc_sprite_set_direction(sprite, 0);
 				break;
 			}
 
-			double direction = (M_PI * 0.5) - atan2((sprite->y - to_pos_y), (sprite->x - to_pos_x));
+			double direction = atan2((to_pos_y - sprite->y), (to_pos_x - sprite->x));
 			blocc_sprite_set_radians(sprite, direction);
 
 			break;
@@ -278,6 +285,18 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 
 			break;
 			if (blockfunc_wait(sprite, thread, block, 1, thread->relate->delta))
+			{
+				break;
+			}
+			else
+			{
+				(*can_faststep) = FALSE;
+				return;
+			}
+		}
+		case OPCODE_CONTROL_WAIT:
+		{
+			if (blockfunc_wait(sprite, thread, block, 0, thread->relate->delta))
 			{
 				break;
 			}
@@ -413,9 +432,10 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 
 				
 				long double distance = fabsl(sqrtl(powl((thing_x - sprite->x), 2) + powl((thing_y - sprite->y), 2)));
-				printf("distance: %Lf\n", distance);
 				blocc_variable_set_number(assign_input_data, distance);
 				
+				printf("dist: %.3Lf\n", distance);
+
 				break;
 			}
 			case OPCODE_SENSING_KEYOPTIONS:
@@ -586,7 +606,6 @@ bool blockfunc_wait(Sprite* sprite, Thread* thread, Block* block, int wait_input
 		}
 		else
 		{
-			// printf("wait - %.3lf %.3lf\n", d->wait_current, d->wait_target);
 			d->wait_current += delta;
 		}
 	}

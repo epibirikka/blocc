@@ -126,7 +126,7 @@ void blocc_project_render(BloccRenderGL* brgl, Project* project)
 		glm_translate(mat4, (vec3){sprite->x / (project->width * 0.5), sprite->y / (project->height * 0.5), sprite->layer * 0.0001});
 		glm_scale(mat4, (vec3){(sprite_size_percentage * costume->width) / (project->width * 2), (sprite_size_percentage * costume->height) / (project->height * 2), 1});
 
-		glm_rotate(mat4, blocc_sprite_get_radians(sprite), (vec3){0, 0, 1});
+		glm_rotate(mat4, (M_PI * 0.5) - blocc_sprite_get_radians(sprite), (vec3){0, 0, 1});
 
 		blocc_shader_set_matrix4(brgl->sprite_rect_shader, "transform", mat4);
 

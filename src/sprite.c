@@ -39,14 +39,15 @@ Block* sprite_block_get_id(Sprite* sprite, char* id)
 	return NULL;
 }
 
-const double RADIANS_FORMULA = 180.0f / M_PI;
-const double DEGREES_FORMULA = M_PI / 180.0f;
-
 void blocc_sprite_set_position(Sprite* sprite, double nx, double ny)
 {
 	// fencing?
-	sprite->x = nx;
-	sprite->y = ny;
+	
+	double fenced_nx = max(min(nx, 240), -240);
+	double fenced_ny = max(min(ny, 180), -180);
+
+	sprite->x = fenced_nx;
+	sprite->y = fenced_ny;
 }
 
 void blocc_sprite_set_direction(Sprite* sprite, double direction)
@@ -54,18 +55,20 @@ void blocc_sprite_set_direction(Sprite* sprite, double direction)
 	if (sprite == NULL)
 		return;
 
-	double translated = fmod(direction + 90, 360) - (direction > 180 ? 360 : 0);
+	// wrapClamp without fmod? that's something...
+	double translated = fmod(direction + 270, 360) - (direction > 270 ? 360 : 180);
+	
 	sprite->direction = translated;
 }
 
 void blocc_sprite_set_radians(Sprite* sprite, double radians)
 {
-	blocc_sprite_set_direction(sprite, radians * RADIANS_FORMULA);
+	blocc_sprite_set_direction(sprite, radians * 180.0f / M_PI);
 }
 
 double blocc_sprite_get_radians(Sprite* sprite)
 {
-	return sprite->direction * DEGREES_FORMULA;
+	return (sprite->direction * M_PI / 180.0f);
 }
 
 enum VariableState blocc_json_variable_data_state(json_object* variable_value)

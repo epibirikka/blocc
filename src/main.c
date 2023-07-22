@@ -5,6 +5,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#include "audio.h"
 #include "thread.h"
 #include "sprite.h"
 #include "project.h"
@@ -27,6 +28,11 @@ static struct option opt_long_options[] = {
 	{"impatient", no_argument, NULL, 0},
 
 };
+
+void on_program_exit()
+{
+	blocc_portaudio_release(NULL);
+}
 
 int main(int arglength, char** argv)
 {
@@ -96,6 +102,11 @@ int main(int arglength, char** argv)
 		return 1;
 	}
 
+	atexit(on_program_exit);
+
+	BloccPortAudio bpa;
+	blocc_portaudio_init(&bpa);
+
 	BloccRenderGL* brgl = blocc_render_setup();
 
 	if (brgl == NULL)
@@ -129,4 +140,5 @@ int main(int arglength, char** argv)
 	blocc_project_init(&project);
 	blocc_render_loop(brgl, &project);
 
+	blocc_portaudio_release(&bpa);
 }
