@@ -133,6 +133,8 @@ int main(int arglength, char** argv)
 
 	printf("%s[running portaudio version %s]%s\n", TERM_MODE("1;33"), Pa_GetVersionText(), TERM_MODE("0"));
 	blocc_project_link_audio_manager(&bam, &project);
+
+	// system("clear"); // bad :P
 	
 	blocc_project_init(&project);
 	blocc_render_loop(brgl, &project);

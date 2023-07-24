@@ -47,15 +47,15 @@ BlockInput* get_input(Block* block, int index)
 	return &block->inputs[index];
 }
 
-void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool *can_faststep);
-void thread_release(Sprite* sprite, Thread* thread, bool *can_faststep);
+void thread_do_code(Sprite* sprite, Thread* thread, Block* block);
+void thread_release(Sprite* sprite, Thread* thread);
 
 void blocc_thread_step(Project* project, Sprite* sprite, Thread* thread)
 {
 	if (thread == NULL || thread->path == NULL || thread->retired)
 		return;
 	
-	bool faststep = TRUE;
+	thread->faststep = TRUE;
 
 	do
 	{
@@ -63,7 +63,7 @@ void blocc_thread_step(Project* project, Sprite* sprite, Thread* thread)
 		{
 			if (thread->stack_current > 0)
 			{
-				thread_release(sprite, thread, &faststep);
+				thread_release(sprite, thread);
 
 				if (thread->path == NULL || thread->read_index >= thread->path->sequence_size)
 				{
@@ -79,8 +79,8 @@ void blocc_thread_step(Project* project, Sprite* sprite, Thread* thread)
 		}
 
 		Block* block = thread->path->sequence[thread->read_index];
-		thread_do_code(sprite, thread, block, &faststep);
-	} while(faststep);
+		thread_do_code(sprite, thread, block);
+	} while(thread->faststep);
 }
 
 void thread_jump(Thread* thread, ScriptPath* path)
@@ -104,7 +104,7 @@ void thread_jump(Thread* thread, ScriptPath* path)
 	thread->stack_current++;
 }
 
-void thread_release(Sprite* sprite, Thread* thread, bool* can_faststep)
+void thread_release(Sprite* sprite, Thread* thread)
 {
 	if (thread->stack_current <= 0)
 	{
@@ -128,7 +128,7 @@ void thread_release(Sprite* sprite, Thread* thread, bool* can_faststep)
 		{
 			case OPCODE_CONTROL_FOREVER:
 				start_over = TRUE;
-				(*can_faststep) = FALSE;
+				thread->faststep = FALSE;
 				break;
 			case OPCODE_CONTROL_REPEATUNTIL:
 			{
@@ -142,7 +142,7 @@ void thread_release(Sprite* sprite, Thread* thread, bool* can_faststep)
 				start_over = !blocc_variable_get_boolean(&var);
 
 				if (start_over)
-					(*can_faststep) = FALSE;
+					thread->faststep = FALSE;
 
 				break;
 			}
@@ -169,15 +169,33 @@ void blockfunc_spriteposition(ThreadRelate* relate, BlockData* data, double* ret
 
 double blockfunc_arithmetic(Block* block);
 
-void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_faststep)
+void blockinput_variable(Variable* ret_var, Sprite* sprite, Thread* thread, Block* block, int index)
+{
+	if (block == NULL)
+		return;
+
+	if (ret_var == NULL)
+		return;
+
+	BlockInput* input = get_input(block, index);
+
+	if (input == NULL)
+		return;
+
+	// TODO: con tin please
+	switch (input->input_type)
+	{
+		case BLOCKINPUT_EXPRESSION:
+			start_expression(ret_var);
+	}
+}
+
+void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 {
 	if (thread == NULL)
 		return;
 
 	if (block == NULL)
-		return;
-
-	if (can_faststep == NULL)
 		return;
 	
 	// begin the list...
@@ -247,6 +265,26 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 
 			break;
 		}
+		case OPCODE_MOTION_GLIDESECSTOXY:
+		{
+			BlockData* specific = &block->specific;
+			
+			if (specific->wait_reactivate)
+			{
+				specific->origin_x = sprite->x;
+				specific->origin_y = sprite->y;
+			}
+
+			if (blockfunc_wait(sprite, thread, block, 0, thread->relate->delta))
+			{
+				break;
+			}
+			else
+			{
+				thread->faststep = FALSE;
+				return;
+			}
+		}
 		case OPCODE_MOTION_POINTINDIRECTION:
 		{
 			BlockInput* direction_inp = get_input(block, 0);
@@ -290,9 +328,28 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 			}
 			else
 			{
-				(*can_faststep) = FALSE;
+				thread->faststep = FALSE;
 				return;
 			}
+		}
+		case OPCODE_LOOKS_SETSIZETO:
+		{
+			BlockInput* size_inp = get_input(block, 0);
+			if (size_inp == NULL) break;
+
+			printf("%d - TODO: OPCODE_LOOKS_SETSIZETO (implement fencing)\n", __LINE__);
+
+			
+			break;
+		}
+		case OPCODE_LOOKS_SWITCHCOSTUMETO:
+		{
+			break;
+		}
+		case OPCODE_LOOKS_CLEARGRAPHICEFFECTS:
+		{
+			printf("%d - TODO: OPCODE_LOOKS_CLEARGRAPHICEFFECTS\n", __LINE__);
+			break;
 		}
 		case OPCODE_CONTROL_WAIT:
 		{
@@ -302,7 +359,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 			}
 			else
 			{
-				(*can_faststep) = FALSE;
+				thread->faststep = FALSE;
 				return;
 			}
 		}
@@ -320,7 +377,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 			}
 			else
 			{
-				(*can_faststep) = FALSE;
+				thread->faststep = FALSE;
 				return;
 			}
 		}
@@ -345,6 +402,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 
 			if (substack_inp == NULL || substack_inp->input_type != BLOCKINPUT_SUBSTACK) break;
 			thread_jump(thread, substack_inp->path_ref);
+			puts("jump to forever");
 			
 			return;
 		}
@@ -369,7 +427,10 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool* can_fast
 			break;
 		}
 
-		default: break;
+		default:
+		{
+			printf("thread, unknown block opcode: %s\n", debug_op(block->opcode));
+		};
 	}
 
 	thread->read_index++;
@@ -538,8 +599,42 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 
 				break;
 			}
+			case OPCODE_OPERATOR_AND:
+			{
+				BlockInput* first_inp = get_input(block, 0);
+				BlockInput* second_inp = get_input(block, 1);
+
+				if (first_inp == NULL)
+				{
+					blocc_variable_set_boolean(assign_input_data, FALSE);
+					break;
+				}
+
+				if (second_inp == NULL)
+				{
+					blocc_variable_set_boolean(assign_input_data, FALSE);
+					break;
+				}
+
+				blocc_variable_set_boolean(assign_input_data, blocc_variable_get_boolean(&first_inp->exp_data) && blocc_variable_get_boolean(&first_inp->exp_data));
+				break;
+			}
+			case OPCODE_OPERATOR_NOT:
+			{
+				BlockInput* first_inp = get_input(block, 0);
+
+				if (first_inp == NULL)
+				{
+					blocc_variable_set_boolean(assign_input_data, TRUE);
+					break;
+				}
 			
-			default: break;
+				blocc_variable_set_boolean(assign_input_data, !blocc_variable_get_boolean(&first_inp->exp_data));
+				break;
+			}
+			default:
+				printf("thread, unknown block expression opcode: %s\n", debug_op(block->opcode));
+				break;
 		}
 	}
 }

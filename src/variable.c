@@ -77,6 +77,7 @@ void blocc_variable_set_string(Variable* variable, char* string)
 
 	if (variable->string_data != NULL)
 	{
+		printf("%p %s\n", variable->string_data, variable->string_data);
 		free(variable->string_data);
 	}
 
@@ -170,6 +171,9 @@ void blocc_variable_get_string(Variable* variable, char* ret_char, long size)
 
 long double blocc_variable_get_number(Variable* variable)
 {
+	if (variable == NULL)
+		return 0;
+
 	switch (variable->state)
 	{
 		case VARIABLE_NUMBER_STATE:
@@ -202,6 +206,36 @@ Variable* blocc_variable_get_variable(Variable* variable)
 
 void blocc_variable_guess_char_type(char *string, VariableData *ret_variable_data, enum VariableState *ret_variable_state)
 {
+}
+
+bool blocc_variable_compare(Variable* a, Variable* b)
+{
+	if (a == NULL) return FALSE;
+	if (b == NULL) return FALSE;
+
+	if (a->state == VARIABLE_STRING_STATE || b->state == VARIABLE_STRING_STATE)
+	{
+		// TODO: unicode dang support for both variables in their strings
+
+		char* a_lower = malloc(sizeof(char) * (a->string_length + 1));
+		memset(a_lower, 0, a->string_length+1);
+
+		char* b_lower = malloc(sizeof(char) * (b->string_length + 1));
+		memset(b_lower, 0, b->string_length+1);
+
+		blocc_variable_get_string(a, a_lower, a->string_length);
+		blocc_variable_get_string(b, b_lower, b->string_length);
+
+		free(a_lower);
+		free(b_lower);
+	}
+	else
+	{
+		return blocc_variable_get_number(a) == blocc_variable_get_number(b);
+	}
+
+
+	return FALSE;
 }
 
 List* blocc_list_new(char* name)

@@ -165,12 +165,16 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 
 	if (s->stage)
 	{
+		s->x = 0;
+		s->y = 0;
+		s->size = 100;
+		s->visible = TRUE;
 	}
 	else
 	{
 		char* rotationStyleText = (char*)json_object_get_string(json_object_object_get(sprite_node_point, "rotationStyle"));
 
-		if (strcmp(rotationStyleText, "all around") == 0)
+		if (!strcmp(rotationStyleText, "all around"))
 			s->rotation_style = ROTATE_ALL_AROUND;
 		// if (strcmp(rotationStyleText, "all around") == 0)
 		// if (strcmp(rotationStyleText, "all around") == 0)
@@ -252,6 +256,8 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 		sprite_sound->size = 0;
 		sprite_sound->filedata = sound_file_contents;
 	}
+
+	stbi_set_flip_vertically_on_load(TRUE);
 
 	for (size_t i=0; i<json_costume_length; ++i)
 	{

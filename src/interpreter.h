@@ -48,6 +48,12 @@ typedef struct
 	
 	/* behavior data (runtime)*/
 	
+	// glide_toxy
+	double origin_x;
+	double origin_y;
+	double stop_x;
+	double stop_y;
+
 	// control_waitsecs
 	double wait_current;
 	double wait_target;
@@ -119,4 +125,5 @@ typedef struct {
 	long read_index; // most projects wouldn't be able to stand this much blocks, so overkill?
 					 
 	ThreadRelate* relate;
+	bool faststep;
 } Thread;

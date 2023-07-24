@@ -103,20 +103,16 @@ void blocc_project_render(BloccRenderGL* brgl, Project* project)
 			continue;
 		}
 
-		if (sprite->stage)
-		{
-			continue;
-		}
-
 		Costume* costume;
 
-		if ((sprite->costume_index >= 0 && sprite->costume_index < sprite->costume_size) && sprite->costumes[sprite->costume_index].texture_id >= 0)
+		if ((sprite->costume_index >= 0 && sprite->costume_index < sprite->costume_size))
 		{
 			costume = &sprite->costumes[sprite->costume_index];
 		}
 
-		if (costume == NULL)
+		if (costume == NULL || costume->texture_id < 0)
 		{
+			printf("%s %d\n", sprite->name, sprite->costume_size);
 			continue;
 		}
 
@@ -126,7 +122,16 @@ void blocc_project_render(BloccRenderGL* brgl, Project* project)
 		glm_translate(mat4, (vec3){sprite->x / (project->width * 0.5), sprite->y / (project->height * 0.5), sprite->layer * 0.0001});
 		glm_scale(mat4, (vec3){(sprite_size_percentage * costume->width) / (project->width * 2), (sprite_size_percentage * costume->height) / (project->height * 2), 1});
 
-		glm_rotate(mat4, (M_PI * 0.5) - blocc_sprite_get_radians(sprite), (vec3){0, 0, 1});
+		switch (sprite->rotation_style)
+		{
+			case ROTATE_ALL_AROUND:
+				glm_rotate(mat4, (M_PI * 0.5) - blocc_sprite_get_radians(sprite), (vec3){0, 0, 1});
+				break;
+			case ROTATE_LEFT_RIGHT:
+				break;
+			case ROTATE_NONE:
+				break;
+		}
 
 		blocc_shader_set_matrix4(brgl->sprite_rect_shader, "transform", mat4);
 

@@ -177,8 +177,17 @@ void block_parse(Sprite* sprite, Block* block, json_object* block_json_node)
 		// printf("%s - field %s %s\n", debug_op(block->opcode), field_name, json_object_to_json_string(field_node));
 
 		Variable fields[2];
-		fields[0].state = VARIABLE_EMPTY_STATE;
-		fields[1].state = VARIABLE_EMPTY_STATE;
+
+		// mastering the lessons in c:
+		//
+		// structs are left initalized when you try to make them "empty"
+		// as this is static memory
+
+		for (size_t i=0; i<2; ++i)
+		{
+			fields[i].string_data = NULL;
+			fields[i].state = VARIABLE_EMPTY_STATE;
+		}
 
 		blocc_variable_set_json(&fields[0], json_object_array_get_idx(field_node, 0));
 		blocc_variable_set_json(&fields[1], json_object_array_get_idx(field_node, 1));
