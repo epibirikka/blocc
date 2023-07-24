@@ -51,8 +51,8 @@ run:
 	@ clear
 	@ echo "Running ./build/main"
 	@ echo ""
-	./build/main testme.sb3
+	./build/main watchmedance.sb3
 gdb:
-	@ gdb --args build/main testme.sb3
+	@ gdb --args build/main watchmedance.sb3
 clean:
 	rm build/*

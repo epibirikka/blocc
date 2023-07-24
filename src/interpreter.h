@@ -43,6 +43,8 @@ typedef struct
 	// variable type blocks
 	Variable* set_variable;
 	char* set_variable_id;
+
+	char* set_costume_name;
 	
 	/* behavior data (runtime)*/
 	

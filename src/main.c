@@ -1,3 +1,4 @@
+#include <portaudio.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -28,11 +29,6 @@ static struct option opt_long_options[] = {
 	{"impatient", no_argument, NULL, 0},
 
 };
-
-void on_program_exit()
-{
-	blocc_portaudio_release(NULL);
-}
 
 int main(int arglength, char** argv)
 {
@@ -102,11 +98,6 @@ int main(int arglength, char** argv)
 		return 1;
 	}
 
-	atexit(on_program_exit);
-
-	BloccPortAudio bpa;
-	blocc_portaudio_init(&bpa);
-
 	BloccRenderGL* brgl = blocc_render_setup();
 
 	if (brgl == NULL)
@@ -136,9 +127,15 @@ int main(int arglength, char** argv)
 	}
 
 	printf("%s[running opengl version %s]%s\n", TERM_MODE("1;33"), glGetString(GL_VERSION),TERM_MODE("0"));
+
+	BloccAudioManager bam;
+	blocc_audio_init(&bam);
+
+	printf("%s[running portaudio version %s]%s\n", TERM_MODE("1;33"), Pa_GetVersionText(), TERM_MODE("0"));
+	blocc_project_link_audio_manager(&bam, &project);
 	
 	blocc_project_init(&project);
 	blocc_render_loop(brgl, &project);
 
-	blocc_portaudio_release(&bpa);
+	blocc_audio_release(&bam);
 }

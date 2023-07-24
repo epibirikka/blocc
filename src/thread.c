@@ -50,7 +50,7 @@ BlockInput* get_input(Block* block, int index)
 void thread_do_code(Sprite* sprite, Thread* thread, Block* block, bool *can_faststep);
 void thread_release(Sprite* sprite, Thread* thread, bool *can_faststep);
 
-void blocc_thread_step(Sprite* sprite, Thread* thread)
+void blocc_thread_step(Project* project, Sprite* sprite, Thread* thread)
 {
 	if (thread == NULL || thread->path == NULL || thread->retired)
 		return;
@@ -627,6 +627,7 @@ void blockfunc_spriteposition(ThreadRelate* relate, BlockData* data, double* ret
 			sprite_defined = TRUE;
 			break;
 		}
+		default: break;
 	}
 
 	(*ret_has_sprite) = sprite_defined;

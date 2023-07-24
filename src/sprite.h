@@ -1,7 +1,9 @@
 #pragma once
 
+#include "audio.h"
 #include "interpreter.h"
 #include "reader.h"
+#include <stddef.h>
 #define MAX_VARIABLE_LIMIT 10000
 #define MAX_COSTUME_LIMIT 10000
 
@@ -39,6 +41,14 @@ typedef struct
 
 #define THREAD_LIMIT 2000
 
+typedef struct
+{
+	BloccSound* sound;
+	char* name;
+	char* filedata;
+	size_t size;
+} BloccSpriteSound;
+
 typedef struct Sprite Sprite;
 
 struct Sprite {
@@ -73,6 +83,7 @@ struct Sprite {
 	Variable* variables;
 	List** lists; // convert to list** to list* for stack heap
 	Costume* costumes;
+	BloccSpriteSound* sounds;
 	
 	int __parse_variable_assign_index;
 

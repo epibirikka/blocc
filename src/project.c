@@ -243,3 +243,33 @@ bool blocc_project_local_variable_id(Project* project, Sprite* sprite, char* id,
 
 	return FALSE;
 }
+
+void blocc_project_link_audio_manager(BloccAudioManager* audio_manager, Project* project)
+{
+	if (audio_manager == NULL) return;
+	if (project == NULL) return;
+
+	unsigned long total_sounds = 0;
+
+	for (size_t i=0; i<project->sprite_size; ++i)
+		total_sounds += project->sprites[i]->sound_size;
+
+	blocc_audio_allocate_sounds(audio_manager, total_sounds + 10);
+
+	for (size_t i=0; i<project->sprite_size; ++i)
+	{
+		Sprite* sprite = project->sprites[i];
+
+		if (sprite == NULL)
+			continue;
+
+		for (size_t j=0; j<sprite->sound_size; ++i)
+		{
+			BloccSpriteSound* sprite_sound = &sprite->sounds[j];
+
+			if (sprite_sound == NULL)
+				continue;
+			
+		}
+	}
+}

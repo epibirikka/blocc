@@ -48,7 +48,8 @@ typedef struct {
 	BloccAudioPhaseState phase_state;
 } BloccAudioManager;
 
-bool blocc_audio_init(BloccAudioManager* bam, unsigned long loaded_sound_limit);
+bool blocc_audio_init(BloccAudioManager* bam);
+void blocc_audio_allocate_sounds(BloccAudioManager* bam, unsigned long sounds_length);
 bool blocc_audio_release(BloccAudioManager* bam);
 
 BloccSound* blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, char* filedata, unsigned long size);

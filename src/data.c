@@ -1,5 +1,6 @@
 #include "data.h"
 #include "term.h"
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,7 +9,7 @@
 
 // cope
 #define LOOKUP_CODE(lookup_table, statement, ret_do_code) \
-	for (int i=0; i<=sizeof(lookup_table)/sizeof(lookup_table[0]); ++i) \
+	for (size_t i=0; i<=sizeof(lookup_table)/sizeof(lookup_table[0]); ++i) \
 	{ \
 		if (statement) \
 		{ \
@@ -50,7 +51,7 @@ enum BloccShape lookup_blocc_shape(enum BloccOpcode opcode)
 		__shape_lookup[i].target
 	)
 
-	fprintf(stderr, "%s as: %s (impossible to define)\n", TERM_ERROR("no shape associate"), __opcode_lookup[opcode].match_string);
+	fprintf(stderr, "%s as: %s (impossible to define)\n", TERM_ERROR("no shape associate"), debug_op(opcode));
 	return BLOCKSHAPE_UNDEFINED;
 }
 
@@ -68,6 +69,14 @@ int lookup_glfw_key_from_block(char* keyoption)
 char* debug_op(enum BloccOpcode opcode)
 {
 	return __opcode_lookup[opcode].match_string;
+	
+	LOOKUP_CODE(
+		__opcode_lookup, 
+		__opcode_lookup->target == opcode,
+		__opcode_lookup[i].match_string
+	)
+
+	return "(nonlisted opcode)";
 }
 
 void debug_char(unsigned char* a, long size)

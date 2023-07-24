@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio.h"
 #include "interpreter.h"
 #include "reader.h"
 #include "bool.h"
@@ -39,3 +40,5 @@ void blocc_project_calculate_project_mouse(Project* project, GLFWwindow* window,
 
 // bool return if a sprite is global (or is stage)
 bool blocc_project_local_variable_id(Project* project, Sprite* sprite, char* id, Variable** ret_variable);
+
+void blocc_project_link_audio_manager(BloccAudioManager* audio_manager, Project* project);

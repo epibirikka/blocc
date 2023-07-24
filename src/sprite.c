@@ -1,5 +1,6 @@
 #include "code.h"
 #include <math.h>
+#include <stddef.h>
 #define STB_IMAGE_IMPLEMENTATION
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
@@ -231,19 +232,51 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 	s->costumes = malloc(sizeof(Costume) * json_costume_length);
 	s->costume_size = 0;
 
-	for (int i=0; i<json_costume_length; ++i)
+	s->sounds = malloc(sizeof(BloccSpriteSound) * json_sounds_length);
+	s->sound_size = 0;
+
+	for (size_t i=0; i<json_sounds_length; ++i)
+	{
+		json_object* sound_node_point = json_object_array_get_idx(sounds_node, i);
+
+		char* sound_name = (char*)json_object_get_string(json_object_object_get(sound_node_point, "name"));
+		char* sound_filename = (char*)json_object_get_string(json_object_object_get(sound_node_point, "md5ext"));
+
+		// printf("%s %s\n", sound_name, sound_filename);
+
+		unsigned long sound_filesize = 0;
+		char* sound_file_contents = blocc_read_file_contents(reader->main_zip, sound_filename, &sound_filesize);
+
+		BloccSpriteSound* sprite_sound = &s->sounds[i];
+		sprite_sound->name = sound_name;
+		sprite_sound->size = 0;
+		sprite_sound->filedata = sound_file_contents;
+	}
+
+	for (size_t i=0; i<json_costume_length; ++i)
 	{
 		json_object* costume_node_point = json_object_array_get_idx(costumes_node, i);
 
 		char* costume_name = (char*)json_object_get_string(json_object_object_get(costume_node_point, "name"));
-		char* costume_filename = (char*)json_object_get_string(json_object_object_get(costume_node_point, "md5ext"));
+		char* costume_asset_id = (char*)json_object_get_string(json_object_object_get(costume_node_point, "assetId"));
 		char* data_format = (char*)json_object_get_string(json_object_object_get(costume_node_point, "dataFormat"));
+
+		// down dirty, project.json 3.0
+		// ( some costumes don't have md5ext, >:((( )
+		
+		size_t str_filename_size = (strlen(costume_asset_id) + strlen(data_format) + 1);
+		char* costume_filename = malloc(sizeof(char) * str_filename_size);
+		memset(costume_filename, 0, str_filename_size);
+
+		sprintf(costume_filename, "%s.%s", costume_asset_id, data_format);
+
+		///////
 
 		unsigned char* img_data = NULL;
 		int img_width, img_height, img_channels;
 
-		unsigned long filesize = 1;
-		
+		unsigned long filesize = 0;
+
 		char* image_file_contents = blocc_read_file_contents(reader->main_zip, costume_filename, &filesize);
 		// char* image_file_contents = malloc(1);
 
@@ -313,6 +346,8 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 
 			stbi_image_free(img_data);
 		}
+
+		free(costume_filename);
 	}
 
 	s->threads = malloc(sizeof(Thread) * THREAD_LIMIT);

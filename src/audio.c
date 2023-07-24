@@ -91,7 +91,7 @@ static int blocc_audio_output_callback(
 	return paContinue;
 }
 
-bool blocc_audio_init(BloccAudioManager* bam, unsigned long loaded_sound_limit)
+bool blocc_audio_init(BloccAudioManager* bam)
 {
 	PaError pa_init_status = Pa_Initialize();
 	
@@ -130,8 +130,8 @@ bool blocc_audio_init(BloccAudioManager* bam, unsigned long loaded_sound_limit)
 
 		// NOTE: don't initalize phase structs after opening streams!
 		
-		bam->maxsounds = loaded_sound_limit;
-		bam->sounds = malloc(sizeof(BloccSound*) * bam->maxsounds);
+		bam->maxsounds = 0;
+		bam->sounds = NULL;
 
 		bam->phase_state.wavephase = 0;
 		bam->phase_state.wavestate_size = SAMPLE_RATE * output_parameters.channelCount;
@@ -160,6 +160,23 @@ bool blocc_audio_init(BloccAudioManager* bam, unsigned long loaded_sound_limit)
 	}
 
 	return TRUE;
+}
+
+void blocc_audio_allocate_sounds(BloccAudioManager* bam, unsigned long sounds_length)
+{
+	if (bam == NULL) return;
+	if (sounds_length <= 0) return;
+
+	if (bam->sounds)
+	{
+		// for (size_t i=0; i<)
+		free(bam->sounds);
+	}
+
+	bam->maxsounds = sounds_length;
+	bam->sounds = malloc(sizeof(BloccSound*) * bam->maxsounds);
+	bam->_currentfill = 0;
+	bam->phase_state._currentfill = 0;
 }
 
 bool blocc_audio_release(BloccAudioManager* bam)

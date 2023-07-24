@@ -18,7 +18,7 @@ char* blocc_read_file_contents(zip_t* zipper, char* name, unsigned long *content
 
 	if (st.size <= 0)
 	{
-		printf("no such file: %s", name);
+		printf("no such file: %s\n", name);
 		return NULL;
 	}
 

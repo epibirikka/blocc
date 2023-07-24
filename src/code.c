@@ -35,7 +35,7 @@ void blocc_project_update_sprite(Project* project, Sprite* sprite)
 			continue;
 		}
 
-		blocc_thread_step(sprite, thread);
+		blocc_thread_step(project, sprite, thread);
 	}
 }
 
@@ -548,13 +548,27 @@ void tackle_menus(Block* block, char* field_name, Variable* tmp_field1, Variable
 	}
 	else
 	{
-		d->keyoption = malloc(1);
-		d->keyoption[0] = '\0';
+		d->keyoption = "\0";
 	}
 
 	if (!strcmp(field_name, "VARIABLE") && tmp_field2->state == VARIABLE_STRING_STATE)
 	{
 		d->set_variable_id = malloc(tmp_field2->string_length + 1);
 		blocc_variable_get_string(tmp_field2, d->set_variable_id, tmp_field2->string_length+1);
+	}
+	else
+	{
+		d->set_variable_id = "aaaaaaaaaaaaaa";
+	}
+
+	if (!strcmp(field_name, "COSTUME") && tmp_field1->state == VARIABLE_STRING_STATE)
+	{
+		d->set_costume_name = malloc(tmp_field1->string_length + 1);
+		blocc_variable_get_string(tmp_field1, d->set_costume_name, tmp_field1->string_length+1);
+		printf("%s\n", d->set_costume_name);
+	}
+	else
+	{
+		d->set_costume_name = "(no costume)";
 	}
 }
