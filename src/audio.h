@@ -6,24 +6,11 @@
 #include <sndfile.h>
 #include <stdlib.h>
 
-static int blocc_audio_output_callback(
-			const void* input_buffer, void* output_buffer,
-			unsigned long frames_buffer,
-			const PaStreamCallbackTimeInfo* time_info,
-			PaStreamCallbackFlags status_flags,
-			void* unknown_user_data
-		);
-
-typedef struct {
-	double sample_run_time;
-	unsigned long phase;
-	unsigned long phase_size;
-	float *give;
-} BloccAudioPhaseState;
-
 typedef struct {
 	char* name;
 	char* filedata;
+	long double timelength;
+
 	unsigned long size;
 	sf_count_t _vioff;
 
@@ -31,10 +18,25 @@ typedef struct {
 	unsigned long frames;
 	int channels;
 
+	unsigned long phase_start_offset;
+	unsigned long sample_rate;
+
 	PaTime play_begin_time;
 	bool playing;
+	bool finished;
 
+	float panning; // thread eval: divide by 100
+	float speed; // thread eval: 120 is the baseline to calculate
+	float volume;
 } BloccSound;
+
+typedef struct {
+	float* wavestate;
+	unsigned long wavestate_size;
+	unsigned long _currentfill;
+	unsigned long wavephase;
+	BloccSound*** sounds;
+} BloccAudioPhaseState;
 
 typedef struct {
 	PaStream* input_stream;
@@ -48,8 +50,6 @@ typedef struct {
 
 bool blocc_audio_init(BloccAudioManager* bam, unsigned long loaded_sound_limit);
 bool blocc_audio_release(BloccAudioManager* bam);
-void blocc_audio_update(BloccAudioManager* bam);
 
-void blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, char* filedata, unsigned long size);
-BloccSound* blocc_audio_get_sound(BloccAudioManager* audio_manager, char* name);
+BloccSound* blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, char* filedata, unsigned long size);
 bool blocc_audio_play(BloccAudioManager* audio_manager, BloccSound* sound);

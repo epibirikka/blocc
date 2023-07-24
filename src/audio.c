@@ -8,9 +8,10 @@
 #include <string.h>
 #include "audio.h"
 #include "term.h"
+#include "misc.h"
 
 #define SAMPLE_RATE (44100)
-#define FRAMES_BUFFER (64)
+#define FRAMES_BUFFER (1024)
 
 #define PA_ERROR(errcode, error)\
 	fprintf(stderr, "%s %s: %s\n", TERM_ERROR("portaudio error"), error, Pa_GetErrorText(errcode));
@@ -27,26 +28,65 @@ static int blocc_audio_output_callback(
 	BloccAudioPhaseState* audiostate = (BloccAudioPhaseState*)unknown_user_data;
 	float* out = (float*)output_buffer;
 
-	if (audiostate->give == NULL)
-		return paContinue;
+	BloccSound** sounds = *audiostate->sounds;
+
+	if (sounds != NULL)
+	{
+		for (size_t i=0; i<audiostate->wavestate_size; ++i)
+		{
+			audiostate->wavestate[i] = 0;
+		}
+
+		for (size_t i=0; i<audiostate->_currentfill; ++i)
+		{
+			BloccSound* sound = sounds[i];
+
+			if (sound == NULL) continue;
+			if (!sound->playing) continue;
+
+			// TODO: should this thing deal with sounds with different sample rates?
+
+			// in scratch, the only effects it has to deal with are:
+			//
+			// - [] stereo panning
+			// - [] sound pitch
+
+			long double sound_current_time = (time_info->currentTime - sound->play_begin_time);
+
+			for (size_t j=0; j<audiostate->wavestate_size; ++j)
+			{
+				long frames_by_channel = sound->frames * sound->channels;
+				long sample_index = j + (long)sound_current_time * (sound->sample_rate * sound->channels);
+
+				if (sample_index >= frames_by_channel-1)
+					break;
+
+				long wave_index = (j + sound->phase_start_offset) % audiostate->wavestate_size;
+				// sounds always start at a phase and this resolves the cutoff
+
+				if (wave_index >= audiostate->wavestate_size)
+					break;
+
+				float current_value = audiostate->wavestate[wave_index];
+				float sample_value = sound->samples[sample_index] * sound->volume;
+
+				audiostate->wavestate[wave_index] = current_value + ((sample_value - current_value) * 0.5);
+			}
+		}
+	}
 
 	for (unsigned long j=0; j<frames_buffer; ++j)
 	{
 		for (int i=0; i<2; ++i)
 		{
-			// no
-			*out++ = audiostate->give[audiostate->phase] * 0.25;
+			*out++ = audiostate->wavestate[audiostate->wavephase];
 
-			audiostate->phase++;
-
-			if (audiostate->phase >= audiostate->phase_size)
+			if (++audiostate->wavephase >= audiostate->wavestate_size)
 			{
-				audiostate->phase = 0;
+				audiostate->wavephase = 0;
 			}
 		}
 	}
-
-	audiostate->sample_run_time = time_info->currentTime;
 
 	return paContinue;
 }
@@ -93,11 +133,12 @@ bool blocc_audio_init(BloccAudioManager* bam, unsigned long loaded_sound_limit)
 		bam->maxsounds = loaded_sound_limit;
 		bam->sounds = malloc(sizeof(BloccSound*) * bam->maxsounds);
 
-		bam->phase_state.phase_size = SAMPLE_RATE * output_parameters.channelCount;
-		bam->phase_state.give = malloc(sizeof(float) * bam->phase_state.phase_size);
-		bam->phase_state.phase = 0;
-		bam->phase_state.sample_run_time = 0;
+		bam->phase_state.wavephase = 0;
+		bam->phase_state.wavestate_size = SAMPLE_RATE * output_parameters.channelCount;
+		bam->phase_state.wavestate = malloc(sizeof(float) * bam->phase_state.wavestate_size);
+		bam->phase_state.sounds = &bam->sounds;
 
+		bam->phase_state._currentfill = 0;
 		bam->_currentfill = 0;
 
 		PaStreamParameters input_parameters;
@@ -136,7 +177,7 @@ bool blocc_audio_release(BloccAudioManager* bam)
 		}
 
 		free(bam->sounds);
-		free(bam->phase_state.give);
+		free(bam->phase_state.wavestate);
 	}
 
 
@@ -152,25 +193,6 @@ bool blocc_audio_release(BloccAudioManager* bam)
 }
 
 
-BloccSound* blocc_audio_get_sound(BloccAudioManager* audio_manager, char* name)
-{
-	if (audio_manager == NULL) return NULL;
-
-	for (size_t i=0; i<audio_manager->_currentfill; ++i)
-	{
-		BloccSound* sound = audio_manager->sounds[i];
-
-		if (sound == NULL || sound->name == NULL || strcmp(name, sound->name))
-		{
-			continue;
-		}
-
-		return sound;
-	}
-
-	return NULL;
-}
-
 bool blocc_audio_play(BloccAudioManager* audio_manager, BloccSound* sound)
 {
 	if (audio_manager == NULL || audio_manager->output_stream == NULL || !Pa_IsStreamActive(audio_manager->output_stream)) return FALSE;
@@ -178,32 +200,11 @@ bool blocc_audio_play(BloccAudioManager* audio_manager, BloccSound* sound)
 
 	sound->playing = TRUE;
 	sound->play_begin_time = Pa_GetStreamTime(audio_manager->output_stream);
+	sound->phase_start_offset = audio_manager->phase_state.wavephase;
+
+	// printf("phase_start_offset at: %lu\n", sound->phase_start_offset);
 
 	return TRUE;
-}
-
-void blocc_audio_update(BloccAudioManager* bam)
-{
-	if (bam == NULL) return;
-
-	for (size_t i=0; i<bam->_currentfill; ++i)
-	{
-		BloccSound* sound = bam->sounds[i];
-
-		if (sound == NULL || !sound->playing)
-			continue;
-
-		double current_sound_time = bam->phase_state.sample_run_time - sound->play_begin_time;
-		unsigned long frame = (current_sound_time * SAMPLE_RATE);
-		printf("%.3fs - frame: %lu\n", current_sound_time, frame);
-
-		for (size_t s=0; s<bam->phase_state.phase_size; ++s)
-		{
-			bam->phase_state.give[s] = sound->samples[frame + s];
-		}
-
-		break;
-	}
 }
 
 /* functors are first class :grin: */
@@ -268,7 +269,7 @@ static sf_count_t PRIVATE_vio_write(const void *ptr, sf_count_t length, void* us
 	return 0;
 }
 
-void blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, char* filedata, unsigned long size)
+BloccSound* blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, char* filedata, unsigned long size)
 {
 
 	SF_VIRTUAL_IO virtual_io;
@@ -284,6 +285,8 @@ void blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, c
 	soundhandler->size = size;
 	soundhandler->filedata = filedata;
 	soundhandler->playing = FALSE;
+	soundhandler->speed = 1;
+	soundhandler->panning = 0;
 
 	SF_INFO info;
 	memset(&info, 0, sizeof(info));
@@ -295,18 +298,26 @@ void blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, c
 		int err = sf_error(NULL);
 		fprintf(stderr, "%s failed to load sound by %lu bytes - %s\n", TERM_ERROR("audio manager"), size, sf_error_number(err));
 		sf_close(sndfile);
-		return;
+		return NULL;
 	}
 	else
 	{
-		printf("loaded sound, %s (%lu bytes): frames: %ld, sample: %d, channels: %d\n", name, size, info.frames, info.samplerate, info.channels);
-
 		unsigned long frames = info.frames;
 		int channels = info.channels;
 
 		float* samples = malloc(sizeof(float) * ((frames * channels) + 1));
 
 		sf_readf_float(sndfile, samples, (frames * channels));
+
+		soundhandler->frames = frames;
+		soundhandler->channels = channels;
+		soundhandler->samples = samples;
+		soundhandler->sample_rate = info.samplerate;
+		soundhandler->timelength = (long double)frames / info.samplerate;
+		soundhandler->volume = 1;
+
+		// printf("loaded sound %s, timelength: %.4Lfs, (%lu bytes): frames: %ld, sample: %d, channels: %d\n", name, soundhandler->timelength, size, info.frames, info.samplerate, info.channels);
+
 	}
 
 	sf_close(sndfile);
@@ -318,7 +329,9 @@ void blocc_audio_import_filedata(BloccAudioManager* audio_manager, char* name, c
 	else
 	{
 		audio_manager->sounds[audio_manager->_currentfill++] = soundhandler;
+		audio_manager->phase_state._currentfill = audio_manager->_currentfill;
+		return soundhandler;
 	}
 
-	return;
+	return NULL;
 }
