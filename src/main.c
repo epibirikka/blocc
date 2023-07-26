@@ -7,7 +7,6 @@
 #include <GLFW/glfw3.h>
 
 #include "audio.h"
-#include "thread.h"
 #include "sprite.h"
 #include "project.h"
 #include "reader.h"
@@ -16,6 +15,7 @@
 #include "shader.h"
 #include "render.h"
 #include "code.h"
+#include "thread.h"
 
 #include <getopt.h>
 

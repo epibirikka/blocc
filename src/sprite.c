@@ -359,7 +359,7 @@ Sprite* sprite_json_parse(struct Project* project, json_object* sprite_node_poin
 	s->threads = malloc(sizeof(Thread) * THREAD_LIMIT);
 
 	for (int i=0; i<THREAD_LIMIT; ++i)
-		blocc_thread_init(&s->threads[i], &project->thread_relate);
+		blocc_thread_init(&s->threads[i]);
 
 	printf("initalized sprite %s (variables: %d, costumes: %d, sounds: %d)\n", s->name, s->variables_size + s->list_size, s->costume_size, s->sound_size);
 

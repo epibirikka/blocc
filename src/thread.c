@@ -7,6 +7,7 @@
 #include "term.h"
 #include "variable.h"
 #include "sprite.h"
+#include "project.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -14,15 +15,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expression, Variable* return_data);
+void start_expression(Project* project, Sprite* sprite, ExpressionSequence* expression, Variable* return_data);
 
-void blocc_thread_init(Thread* thread, ThreadRelate* relate)
+void blocc_thread_init(Thread* thread)
 {
 	if (thread == NULL)
 		return;
-
-	if (relate == NULL)
-		fprintf(stderr, "threadrelate sent is NULL\n");
 
 	for (int j=0; j<THREAD_DEPTH_LIMIT; ++j)
 	{
@@ -30,7 +28,6 @@ void blocc_thread_init(Thread* thread, ThreadRelate* relate)
 		thread->origin_stack_index[j] = 0;
 	}
 
-	thread->relate = relate;
 	thread->retired = TRUE;
 	thread->path = NULL;
 	thread->read_index = 0;
@@ -47,8 +44,8 @@ BlockInput* get_input(Block* block, int index)
 	return &block->inputs[index];
 }
 
-void thread_do_code(Sprite* sprite, Thread* thread, Block* block);
-void thread_release(Sprite* sprite, Thread* thread);
+void thread_do_code(Project* project, Sprite* sprite, Thread* thread, Block* block);
+void thread_release(Project* project, Sprite* sprite, Thread* thread);
 
 void blocc_thread_step(Project* project, Sprite* sprite, Thread* thread)
 {
@@ -63,7 +60,7 @@ void blocc_thread_step(Project* project, Sprite* sprite, Thread* thread)
 		{
 			if (thread->stack_current > 0)
 			{
-				thread_release(sprite, thread);
+				thread_release(project, sprite, thread);
 
 				if (thread->path == NULL || thread->read_index >= thread->path->sequence_size)
 				{
@@ -79,7 +76,7 @@ void blocc_thread_step(Project* project, Sprite* sprite, Thread* thread)
 		}
 
 		Block* block = thread->path->sequence[thread->read_index];
-		thread_do_code(sprite, thread, block);
+		thread_do_code(project, sprite, thread, block);
 	} while(thread->faststep);
 }
 
@@ -104,9 +101,12 @@ void thread_jump(Thread* thread, ScriptPath* path)
 	thread->stack_current++;
 }
 
-void thread_release(Sprite* sprite, Thread* thread)
+void thread_release(Project* project, Sprite* sprite, Thread* thread)
 {
-	if (thread->stack_current <= 0)
+	if (project == NULL) return;
+	if (sprite == NULL) return;
+
+	if (thread == NULL || thread->stack_current <= 0)
 	{
 		fprintf(stderr, "%s", TERM_ERROR("thread stack empty"));
 		return;
@@ -138,7 +138,7 @@ void thread_release(Sprite* sprite, Thread* thread)
 				if (condition_exp == NULL || condition_exp->input_type != BLOCKINPUT_EXPRESSION || expression == NULL) break;
 
 				Variable var;
-				start_expression(sprite, thread, expression, &var);
+				start_expression(project, sprite, expression, &var);
 				start_over = !blocc_variable_get_boolean(&var);
 
 				if (start_over)
@@ -161,15 +161,15 @@ void thread_release(Sprite* sprite, Thread* thread)
 	thread->read_index = thread->origin_stack_index[thread->stack_current] + 1;
 }
 
-void blockfunc_say(Sprite* sprite, Thread* thread, Block* block);
+void blockfunc_say(Project* project, Sprite* sprite, Block* block);
 
 // blockfunc_wait = (true = good to go), (false = keep waiting)
-bool blockfunc_wait(Sprite* sprite, Thread* thread, Block* block, int wait_input_index, double delta);
-void blockfunc_spriteposition(ThreadRelate* relate, BlockData* data, double* ret_pos_x, double* ret_pos_y, bool* ret_has_sprite);
+bool blockfunc_wait(Project* project, Sprite* sprite, Block* block, int wait_input_index, double delta);
+void blockfunc_spriteposition(Project* project, BlockData* data, double* ret_pos_x, double* ret_pos_y, bool* ret_has_sprite);
 
 double blockfunc_arithmetic(Block* block);
 
-void blockinput_variable(Variable* ret_var, Sprite* sprite, Thread* thread, Block* block, int index)
+void blockinput_variable(Variable* ret_var, Project* project, Sprite* sprite, Block* block, int index)
 {
 	if (block == NULL)
 		return;
@@ -182,15 +182,20 @@ void blockinput_variable(Variable* ret_var, Sprite* sprite, Thread* thread, Bloc
 	if (input == NULL)
 		return;
 
-	// TODO: con tin please
 	switch (input->input_type)
 	{
 		case BLOCKINPUT_EXPRESSION:
-			start_expression(ret_var);
+			start_expression(project, sprite, input->expression, ret_var);
+			break;
+		case BLOCKINPUT_STATIC:
+			blocc_variable_copy_data(&input->input_data, ret_var);
+			break;
+		default:
+			break;
 	}
 }
 
-void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
+void thread_do_code(Project* project, Sprite* sprite, Thread* thread, Block* block)
 {
 	if (thread == NULL)
 		return;
@@ -201,9 +206,11 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 	// begin the list...
 
 	// if (thread->stack_current == 0)
-	// printf("realtime: %.3fs path: %p depth: %d | %s\n", thread->relate->timer, thread->path, thread->stack_current, debug_op(block->opcode));
+	// printf("[%s]: realtime: %.3Lfs pathindex: %ld depth: %d | %s\n", sprite->name, project->timer, thread->read_index, thread->stack_current, debug_op(block->opcode));
 
 	BlockData* d = &block->specific;
+
+	// TODO: that is ONE GIANT switch case, will separate category by file
 	
 	switch (block->opcode)
 	{
@@ -220,7 +227,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 				case BLOCKINPUT_EXPRESSION:
 				{
 					Variable tmp;
-					start_expression(sprite, thread, steps_inp->expression, &tmp);
+					start_expression(project, sprite, steps_inp->expression, &tmp);
 
 					step_units = blocc_variable_get_number(&tmp);
 					break;
@@ -252,7 +259,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 			double to_pos_x, to_pos_y;
 			bool sprite_defined;
 
-			blockfunc_spriteposition(thread->relate, d, &to_pos_x, &to_pos_y, &sprite_defined);
+			blockfunc_spriteposition(project, d, &to_pos_x, &to_pos_y, &sprite_defined);
 
 			if (!sprite_defined)
 			{
@@ -265,6 +272,18 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 
 			break;
 		}
+		case OPCODE_MOTION_GOTOXY:
+		{
+			Variable x_input, y_input;
+			blocc_variable_init(&x_input);
+			blocc_variable_init(&y_input);
+
+			blockinput_variable(&x_input, project, sprite, block, 0);
+			blockinput_variable(&y_input, project, sprite, block, 1);
+
+			blocc_sprite_set_position(sprite, blocc_variable_get_number(&x_input), blocc_variable_get_number(&y_input));
+			break;
+		}
 		case OPCODE_MOTION_GLIDESECSTOXY:
 		{
 			BlockData* specific = &block->specific;
@@ -273,45 +292,46 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 			{
 				specific->origin_x = sprite->x;
 				specific->origin_y = sprite->y;
+
+				Variable x_input, y_input;
+				blocc_variable_init(&x_input);
+				blocc_variable_init(&y_input);
+
+				blockinput_variable(&x_input, project, sprite, block, 1);
+				blockinput_variable(&y_input, project, sprite, block, 2);
+
+				specific->stop_x = blocc_variable_get_number(&x_input);
+				specific->stop_x = blocc_variable_get_number(&y_input);
 			}
 
-			if (blockfunc_wait(sprite, thread, block, 0, thread->relate->delta))
+			if (blockfunc_wait(project, sprite, block, 0, project->delta))
 			{
 				break;
 			}
 			else
 			{
+				double progress = specific->wait_current / specific->wait_target;
+				blocc_sprite_set_position(
+							sprite,
+							specific->origin_x + (specific->stop_x - specific->origin_x) * progress,
+							specific->origin_y + (specific->stop_y - specific->origin_y) * progress
+						);
+				
 				thread->faststep = FALSE;
 				return;
 			}
 		}
 		case OPCODE_MOTION_POINTINDIRECTION:
 		{
-			BlockInput* direction_inp = get_input(block, 0);
-			if (direction_inp == NULL) break;
+			Variable direction_var; blocc_variable_init(&direction_var);
+			blockinput_variable(&direction_var, project, sprite, block, 0);
 
-			switch (direction_inp->input_type)
-			{
-				case BLOCKINPUT_EXPRESSION:
-				{
-					Variable tmp;
-					start_expression(sprite, thread, direction_inp->expression, &tmp);
-					blocc_sprite_set_direction(sprite, blocc_variable_get_number(&tmp));
-					break;
-				}
-				case BLOCKINPUT_STATIC:
-				{
-					blocc_sprite_set_direction(sprite, blocc_variable_get_number(&direction_inp->input_data));
-					break;
-				}
-				default: break;
-			}
-
+			blocc_sprite_set_direction(sprite, blocc_variable_get_number(&direction_var));
 			break;
 		}
 		case OPCODE_LOOKS_SAY:
 		{
-			blockfunc_say(sprite, thread, block);
+			blockfunc_say(project, sprite, block);
 			break;
 		}
 		case OPCODE_LOOKS_SAYFORSECS:
@@ -319,10 +339,10 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 			// name confusion
 
 			if (block->specific.wait_reactivate)
-				blockfunc_say(sprite, thread, block);
+				blockfunc_say(project, sprite, block);
 
 			break;
-			if (blockfunc_wait(sprite, thread, block, 1, thread->relate->delta))
+			if (blockfunc_wait(project, sprite, block, 1, project->delta))
 			{
 				break;
 			}
@@ -334,10 +354,12 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 		}
 		case OPCODE_LOOKS_SETSIZETO:
 		{
-			BlockInput* size_inp = get_input(block, 0);
-			if (size_inp == NULL) break;
+			Variable size_var;
+			blocc_variable_init(&size_var);
+			blockinput_variable(&size_var, project, sprite, block, 0);
+			
 
-			printf("%d - TODO: OPCODE_LOOKS_SETSIZETO (implement fencing)\n", __LINE__);
+			printf("TODO: OPCODE_LOOKS_SETSIZETO: %Lf  (implement fencing)\n", blocc_variable_get_number(&size_var));
 
 			
 			break;
@@ -346,14 +368,23 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 		{
 			break;
 		}
+		case OPCODE_LOOKS_NEXTCOSTUME:
+		{
+			break;
+		}
 		case OPCODE_LOOKS_CLEARGRAPHICEFFECTS:
 		{
 			printf("%d - TODO: OPCODE_LOOKS_CLEARGRAPHICEFFECTS\n", __LINE__);
 			break;
 		}
+		case OPCODE_LOOKS_SWITCHBACKDROPTO:
+		{
+			
+			break;
+		}
 		case OPCODE_CONTROL_WAIT:
 		{
-			if (blockfunc_wait(sprite, thread, block, 0, thread->relate->delta))
+			if (blockfunc_wait(project, sprite, block, 0, project->delta))
 			{
 				break;
 			}
@@ -369,7 +400,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 			if (condition_inp == NULL) break;
 
 			Variable result;
-			start_expression(sprite, thread, condition_inp->expression, &result);
+			start_expression(project, sprite, condition_inp->expression, &result);
 
 			if (blocc_variable_get_boolean(&result))
 			{
@@ -402,7 +433,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 
 			if (substack_inp == NULL || substack_inp->input_type != BLOCKINPUT_SUBSTACK) break;
 			thread_jump(thread, substack_inp->path_ref);
-			puts("jump to forever");
+			printf("first block in forever: %s\n", debug_op(substack_inp->path_ref->sequence[0]->opcode));
 			
 			return;
 		}
@@ -416,7 +447,7 @@ void thread_do_code(Sprite* sprite, Thread* thread, Block* block)
 			switch (assign_inp->input_type)
 			{
 				case BLOCKINPUT_EXPRESSION:
-					start_expression(sprite, thread, assign_inp->expression, d->set_variable);
+					start_expression(project, sprite, assign_inp->expression, d->set_variable);
 					break;
 				case BLOCKINPUT_STATIC:
 					blocc_variable_copy_data(&assign_inp->input_data, d->set_variable);
@@ -441,11 +472,8 @@ bool number_is_floored(long double num)
 	return fmodl(num, 1) == 0;
 }
 
-void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expression, Variable* return_data)
+void start_expression(Project* project, Sprite* sprite, ExpressionSequence* expression, Variable* return_data)
 {
-	if (thread == NULL)
-		return;
-
 	if (expression == NULL)
 		return;
 
@@ -457,8 +485,6 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 		printf("return_data is null!!\n");
 		return;
 	}
-
-	ThreadRelate* relate = thread->relate;
 
 	for (int i=0; i<expression->sequence_size; ++i)
 	{
@@ -474,7 +500,7 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 		{
 			case OPCODE_SENSING_USERNAME:
 			{
-				blocc_variable_set_string(assign_input_data, thread->relate->username);
+				blocc_variable_set_string(assign_input_data, project->username);
 				break;
 			}
 			case OPCODE_SENSING_DISTANCETO:
@@ -483,7 +509,7 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 				double thing_y = 0;
 				bool sprite_defined = FALSE;
 
-				blockfunc_spriteposition(thread->relate, &block->specific, &thing_x, &thing_y, &sprite_defined);
+				blockfunc_spriteposition(project, &block->specific, &thing_x, &thing_y, &sprite_defined);
 
 				if (!sprite_defined)
 				{
@@ -510,7 +536,7 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 			}
 			case OPCODE_SENSING_KEYPRESSED:
 			{
-				if (relate->window == NULL)
+				if (project->window == NULL)
 				{
 					blocc_variable_set_boolean(assign_input_data, FALSE);
 					break;
@@ -523,7 +549,7 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 				blocc_variable_get_string(&options_inp->exp_data, (char*)(&tmp_keyoption), 100);
 
 				int glfw_key = lookup_glfw_key_from_block((char*)(&tmp_keyoption));
-				int keystate = glfwGetKey(relate->window, glfw_key);
+				int keystate = glfwGetKey(project->window, glfw_key);
 				blocc_variable_set_boolean(assign_input_data, keystate == GLFW_PRESS);
 
 				break;
@@ -641,7 +667,7 @@ void start_expression(Sprite* sprite, Thread* thread, ExpressionSequence* expres
 
 /* shared block code right here... */
 
-void blockfunc_say(Sprite* sprite, Thread* thread, Block* block)
+void blockfunc_say(Project* project, Sprite* sprite, Block* block)
 {
 	BlockInput* message_exp = get_input(block, 0);
 	if (message_exp == NULL) return;
@@ -654,7 +680,7 @@ void blockfunc_say(Sprite* sprite, Thread* thread, Block* block)
 	else if (message_exp->input_type == BLOCKINPUT_EXPRESSION && message_exp->expression != NULL)
 	{
 		Variable tmp_say_exp = blocc_variable_new("");
-		start_expression(sprite, thread, message_exp->expression, &tmp_say_exp);
+		start_expression(project, sprite, message_exp->expression, &tmp_say_exp);
 		
 		if (tmp_say_exp.string_length > 0)
 		{
@@ -670,7 +696,7 @@ void blockfunc_say(Sprite* sprite, Thread* thread, Block* block)
 	}
 }
 
-bool blockfunc_wait(Sprite* sprite, Thread* thread, Block* block, int wait_input_index, double delta)
+bool blockfunc_wait(Project* project, Sprite* sprite, Block* block, int wait_input_index, double delta)
 {
 	BlockData* d = &block->specific;
 
@@ -685,7 +711,7 @@ bool blockfunc_wait(Sprite* sprite, Thread* thread, Block* block, int wait_input
 		if (duration_inp->input_type == BLOCKINPUT_STATIC)
 			blocc_variable_copy_data(&duration_inp->input_data, &duration_exp);
 		else
-			start_expression(sprite, thread, duration_inp->expression, &duration_exp);
+			start_expression(project, sprite, duration_inp->expression, &duration_exp);
 
 		d->wait_target = blocc_variable_get_number(&duration_exp);
 
@@ -708,7 +734,7 @@ bool blockfunc_wait(Sprite* sprite, Thread* thread, Block* block, int wait_input
 	return FALSE;
 }
 
-void blockfunc_spriteposition(ThreadRelate* relate, BlockData* data, double* ret_pos_x, double* ret_pos_y, bool* ret_has_sprite)
+void blockfunc_spriteposition(Project* project, BlockData* data, double* ret_pos_x, double* ret_pos_y, bool* ret_has_sprite)
 {
 	bool sprite_defined = FALSE;
 
@@ -716,8 +742,8 @@ void blockfunc_spriteposition(ThreadRelate* relate, BlockData* data, double* ret
 	{
 		case SPRITETYPE_MOUSE:
 		{
-			(*ret_pos_x) = relate->project_mouse_x;
-			(*ret_pos_y) = relate->project_mouse_y;
+			(*ret_pos_x) = project->project_mouse_x;
+			(*ret_pos_y) = project->project_mouse_y;
 
 			sprite_defined = TRUE;
 			break;

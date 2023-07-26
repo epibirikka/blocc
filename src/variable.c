@@ -6,13 +6,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+void blocc_variable_init(Variable* variable)
+{
+	if (variable == NULL) return;
+
+	variable->string_length = 0;
+	variable->string_data = NULL;
+	variable->data.boolean_data = FALSE;
+	variable->data.number_data = 0;
+	variable->state = VARIABLE_EMPTY_STATE;
+}
+
 Variable blocc_variable_new(char* name)
 {
 	Variable var;
-	var.state = VARIABLE_EMPTY_STATE;
 	var.name = name;
-	var.string_length = 0;
-	var.string_data = NULL;
+	blocc_variable_init(&var);
 
 	return var;
 }

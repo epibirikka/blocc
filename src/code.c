@@ -35,6 +35,7 @@ void blocc_project_update_sprite(Project* project, Sprite* sprite)
 			continue;
 		}
 
+		// printf("thread: %p - path: %p\n", thread, thread->path);
 		blocc_thread_step(project, sprite, thread);
 	}
 }
@@ -567,10 +568,11 @@ void tackle_menus(Block* block, char* field_name, Variable* tmp_field1, Variable
 	}
 	else
 	{
-		d->set_variable_id = "aaaaaaaaaaaaaa";
+		d->set_variable_id = "there's none, what did you expect?";
 	}
 
-	if (!strcmp(field_name, "COSTUME") && tmp_field1->state == VARIABLE_STRING_STATE)
+	// edge case: [switch backdrop/costume to (join())]
+	if ((!strcmp(field_name, "BACKDROP") || !strcmp(field_name, "COSTUME")) && tmp_field1->state == VARIABLE_STRING_STATE)
 	{
 		d->set_costume_name = malloc(tmp_field1->string_length + 1);
 		blocc_variable_get_string(tmp_field1, d->set_costume_name, tmp_field1->string_length+1);

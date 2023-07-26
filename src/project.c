@@ -64,13 +64,13 @@ void blocc_project_run_tick(Project* project)
 	{
 		// thread relate stuff
 		
-		project->thread_relate.timer = current_time;
-		project->thread_relate.delta = (delta_time) / project->framerate_interval;
+		project->timer = current_time;
+		project->delta = (delta_time) / project->framerate_interval;
 
 		double mouse_xpos, mouse_ypos;
-		glfwGetCursorPos(project->thread_relate.window, &mouse_xpos, &mouse_ypos);
+		glfwGetCursorPos(project->window, &mouse_xpos, &mouse_ypos);
 
-		blocc_project_calculate_project_mouse(project, project->thread_relate.window, mouse_xpos, mouse_ypos, &project->thread_relate.project_mouse_x, &project->thread_relate.project_mouse_y);
+		blocc_project_calculate_project_mouse(project, project->window, mouse_xpos, mouse_ypos, &project->project_mouse_x, &project->project_mouse_y);
 
 		for (int i=0; i<project->sprite_size; ++i)
 		{
@@ -142,8 +142,6 @@ void blocc_project_parse(BloccReader* reader, Project *edit_p)
 	edit_p->height = 360;
 	edit_p->sprite_size = 0;
 	edit_p->stage = NULL;
-
-	edit_p->thread_relate.username = edit_p->username;
 
 	if (reader->json_contents == NULL)
 	{

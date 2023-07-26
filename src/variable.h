@@ -36,6 +36,7 @@ struct Variable
 	long string_length;
 };
 
+void blocc_variable_init(Variable* variable);
 Variable blocc_variable_new(char* name);
 void blocc_variable_set_json(Variable* variable, json_object* node_data);
 void blocc_variable_set_number(Variable* variable, long double number);

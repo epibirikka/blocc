@@ -26,8 +26,12 @@ typedef struct Project
 	double __measure_tick_time;
 	double __interval_update_tick;
 
-	ThreadRelate thread_relate; // for lazily no forward declarations of course
+	GLFWwindow* window;
 	double delta;
+
+	double project_mouse_x;
+	double project_mouse_y;
+	long double timer;
 
 	char* username;
 } Project;
